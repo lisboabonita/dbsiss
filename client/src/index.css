@@ -211,7 +211,15 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased text-foreground;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #1a1a2e 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  
+  body.dark {
+    background: linear-gradient(135deg, #000000 0%, #0d1117 25%, #0a0e1a 50%, #050a14 75%, #000000 100%);
+    background-attachment: fixed;
   }
 }
 

@@ -64,7 +64,7 @@ export default function Navigation() {
                 isScrolled ? "text-foreground" : "text-white"
               }`}
             >
-              Deluxe Tours
+              Lisboa Bonita Tours
             </h1>
           </Link>
 

@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           <div>
             <h3 className="font-serif text-2xl font-bold mb-4" data-testid="text-footer-brand">
-              Deluxe Tours
+              Lisboa Bonita Tours
             </h3>
             <p className="text-muted-foreground mb-6" data-testid="text-footer-tagline">
               Creating unforgettable experiences and exclusive journeys across Portugal.
@@ -106,7 +106,7 @@ export default function Footer() {
 
         <div className="pt-8 border-t border-border text-center text-muted-foreground">
           <p data-testid="text-copyright">
-            © 2025 Deluxe Tours. All rights reserved.
+            © 2025 Lisboa Bonita Tours. All rights reserved.
           </p>
         </div>
       </div>
