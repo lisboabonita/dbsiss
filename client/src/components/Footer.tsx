@@ -13,14 +13,14 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-card border-t border-card-border" data-testid="footer-main">
+    <footer className="bg-black/40 backdrop-blur-md border-t border-white/10" data-testid="footer-main">
       <div className="max-w-7xl mx-auto px-6 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
           <div>
-            <h3 className="font-serif text-2xl font-bold mb-4" data-testid="text-footer-brand">
+            <h3 className="font-serif text-2xl font-bold mb-4 text-white" data-testid="text-footer-brand">
               Lisboa Bonita Tours
             </h3>
-            <p className="text-muted-foreground mb-6" data-testid="text-footer-tagline">
+            <p className="text-white/70 mb-6" data-testid="text-footer-tagline">
               Creating unforgettable experiences and exclusive journeys across Portugal.
             </p>
             <div className="flex gap-4">
@@ -60,13 +60,13 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4" data-testid="text-footer-quick-links">Quick Links</h4>
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-quick-links">Quick Links</h4>
             <ul className="space-y-3">
               {['Home', 'Tours', 'Private Tours', 'About', 'Contact'].map((link) => (
                 <li key={link}>
                   <button 
                     onClick={() => console.log(`Footer link clicked: ${link}`)}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-white/70 hover:text-white transition-colors"
                     data-testid={`link-footer-${link.toLowerCase().replace(' ', '-')}`}
                   >
                     {link}
@@ -77,8 +77,8 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4" data-testid="text-footer-contact">Contact</h4>
-            <ul className="space-y-3 text-muted-foreground">
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-contact">Contact</h4>
+            <ul className="space-y-3 text-white/70">
               <li data-testid="text-footer-phone">+351 965 744 046</li>
               <li data-testid="text-footer-email">booking@deluxetours.pt</li>
               <li data-testid="text-footer-address">Lisbon, Portugal</li>
@@ -86,8 +86,8 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4" data-testid="text-footer-newsletter">Newsletter</h4>
-            <p className="text-muted-foreground mb-4" data-testid="text-footer-newsletter-description">
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-newsletter">Newsletter</h4>
+            <p className="text-white/70 mb-4" data-testid="text-footer-newsletter-description">
               Subscribe to receive exclusive offers and travel tips.
             </p>
             <form onSubmit={handleSubscribe} className="space-y-3">
@@ -104,7 +104,7 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-border text-center text-muted-foreground">
+        <div className="pt-8 border-t border-white/10 text-center text-white/60">
           <p data-testid="text-copyright">
             © 2025 Lisboa Bonita Tours. All rights reserved.
           </p>

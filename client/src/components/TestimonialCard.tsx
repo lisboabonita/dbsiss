@@ -29,7 +29,7 @@ export default function TestimonialCard({
 
   return (
     <Card 
-      className="p-8 h-full flex flex-col justify-between hover-elevate transition-all duration-300"
+      className="p-8 h-full flex flex-col justify-between hover-elevate transition-all duration-300 bg-card/80 backdrop-blur-sm border-card-border"
       data-testid={`card-testimonial-${id}`}
     >
       <div>

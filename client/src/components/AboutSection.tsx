@@ -8,17 +8,17 @@ export default function AboutSection() {
   ];
 
   return (
-    <section className="py-16 lg:py-24 bg-muted/30" data-testid="section-about">
+    <section className="py-16 lg:py-24" data-testid="section-about">
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 
-              className="font-serif text-3xl lg:text-4xl font-semibold mb-6"
+              className="font-serif text-3xl lg:text-4xl font-semibold mb-6 text-white"
               data-testid="text-about-heading"
             >
               Luxury, adventure, and unique moments tailored to you
             </h2>
-            <p className="text-lg leading-relaxed text-muted-foreground mb-8" data-testid="text-about-description">
+            <p className="text-lg leading-relaxed text-white/90 mb-8" data-testid="text-about-description">
               At Deluxe Tours, we believe that travel should be more than just sightseeing. 
               Our carefully curated experiences combine authentic local culture, breathtaking 
               scenery, and premium service to create unforgettable memories. Whether you're 
@@ -30,14 +30,14 @@ export default function AboutSection() {
               {stats.map((stat, index) => (
                 <div 
                   key={index} 
-                  className="text-center"
+                  className="text-center p-4 rounded-lg bg-white/5 backdrop-blur-sm"
                   data-testid={`stat-${index}`}
                 >
                   <stat.icon className="w-8 h-8 mx-auto mb-2 text-primary" />
-                  <div className="text-2xl font-bold mb-1" data-testid={`stat-value-${index}`}>
+                  <div className="text-2xl font-bold mb-1 text-white" data-testid={`stat-value-${index}`}>
                     {stat.value}
                   </div>
-                  <div className="text-sm text-muted-foreground" data-testid={`stat-label-${index}`}>
+                  <div className="text-sm text-white/70" data-testid={`stat-label-${index}`}>
                     {stat.label}
                   </div>
                 </div>

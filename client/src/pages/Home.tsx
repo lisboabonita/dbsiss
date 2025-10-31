@@ -42,9 +42,9 @@ export default function Home() {
       
       <HeroSection />
 
-      <section id="tours" className="py-16 lg:py-24 bg-background">
+      <section id="tours" className="py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-12 text-center" data-testid="text-featured-heading">
+          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-12 text-center text-white" data-testid="text-featured-heading">
             Our Signature Experiences
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -67,12 +67,12 @@ export default function Home() {
         <AboutSection />
       </section>
 
-      <section className="py-16 lg:py-24 bg-background">
+      <section className="py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-4 text-center" data-testid="text-testimonials-heading">
+          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-4 text-center text-white" data-testid="text-testimonials-heading">
             We don't like to brag, but we're changing the game
           </h2>
-          <p className="text-center text-muted-foreground mb-12 text-lg" data-testid="text-testimonials-subheading">
+          <p className="text-center text-white/80 mb-12 text-lg" data-testid="text-testimonials-subheading">
             See what our guests have to say about their experiences
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

@@ -49,7 +49,7 @@ export default function TourCard({
 
   return (
     <Card 
-      className="overflow-hidden hover-elevate transition-all duration-300 group"
+      className="overflow-hidden hover-elevate transition-all duration-300 group bg-card/80 backdrop-blur-sm border-card-border"
       data-testid={`card-tour-${id}`}
     >
       <div className="relative aspect-[4/3] overflow-hidden">
