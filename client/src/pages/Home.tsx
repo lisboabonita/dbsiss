@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import TourCard from "@/components/TourCard";
@@ -5,113 +6,35 @@ import CategorySection from "@/components/CategorySection";
 import AboutSection from "@/components/AboutSection";
 import TestimonialCard from "@/components/TestimonialCard";
 import Footer from "@/components/Footer";
-
-import palaceImage from "@assets/generated_images/Palace_tour_destination_image_233b7615.png";
-import wineImage from "@assets/generated_images/Wine_tour_experience_image_e63deb15.png";
-import cityImage from "@assets/generated_images/Walking_tour_city_image_8b2a9d4a.png";
-import coastalImage from "@assets/generated_images/Coastal_nature_tour_image_1d704142.png";
-import religiousImage from "@assets/generated_images/Religious_site_tour_image_04bb01a5.png";
+import type { Tour, Testimonial, CategoryTour } from "@shared/schema";
 
 export default function Home() {
-  //todo: remove mock functionality
-  const featuredTours = [
-    {
-      id: "private-tour",
-      title: "Private Tour",
-      category: "Private Tours",
-      price: 450,
-      rating: 5,
-      image: palaceImage,
-      description: "Design your perfect journey with our exclusive private tours. Customized itineraries tailored to your preferences.",
-    },
-    {
-      id: "sintra-tour",
-      title: "Royal Heritage Sintra",
-      category: "Van Tours",
-      price: 99,
-      originalPrice: 120,
-      rating: 5,
-      image: palaceImage,
-      description: "Explore the magical palaces and gardens of Sintra, a UNESCO World Heritage site filled with romantic architecture.",
-      onSale: true,
-    },
-    {
-      id: "wine-tour",
-      title: "Food and Wine",
-      category: "Walking Tours",
-      price: 130,
-      rating: 5,
-      image: wineImage,
-      description: "Indulge in Portugal's culinary delights with wine tastings and authentic local cuisine experiences.",
-    },
-    {
-      id: "fatima-tour",
-      title: "Fátima Tour",
-      category: "Van Tours",
-      price: 89,
-      originalPrice: 100,
-      rating: 4.67,
-      image: religiousImage,
-      description: "Visit the sacred Sanctuary of Fátima, one of the world's most important Catholic pilgrimage sites.",
-      onSale: true,
-    },
-    {
-      id: "arrabida-tour",
-      title: "Arrábida Wine Tour",
-      category: "Van Tours",
-      price: 89,
-      originalPrice: 100,
-      rating: 5,
-      image: coastalImage,
-      description: "Discover the stunning Arrábida Natural Park with pristine beaches and award-winning wineries.",
-      onSale: true,
-    },
-    {
-      id: "lisbon-unveiled",
-      title: "Lisbon Unveiled",
-      category: "Walking Tours",
-      price: 38,
-      rating: 4.75,
-      image: cityImage,
-      description: "Walk through Lisbon's charming neighborhoods, discovering hidden gems and local stories.",
-    },
-  ];
+  const { data: tours = [], isLoading: toursLoading } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
 
-  //todo: remove mock functionality
-  const vanTours = [
-    { id: "arrabida-boat", title: "Arrábida Boat Tour", image: coastalImage },
-    { id: "nazare", title: "Nazaré Tow & Thrill", image: coastalImage },
-    { id: "fishing-villages", title: "Fishing and Surf Villages", image: cityImage },
-    { id: "sintra-heritage", title: "Royal Heritage Sintra", image: palaceImage },
-  ];
+  const { data: testimonials = [], isLoading: testimonialsLoading } = useQuery<Testimonial[]>({
+    queryKey: ["/api/testimonials"],
+  });
 
-  //todo: remove mock functionality
-  const walkingTours = [
-    { id: "taste-portugal", title: "Taste of Portugal", image: wineImage },
-    { id: "lisbon-walk", title: "Lisbon Unveiled", image: cityImage },
-  ];
+  const { data: vanTours = [] } = useQuery<CategoryTour[]>({
+    queryKey: ["/api/category-tours/van-tours"],
+  });
 
-  //todo: remove mock functionality
-  const testimonials = [
-    {
-      id: "1",
-      quote: "We did this fantastic walking tour of Lisbon today with Mauro and really enjoyed it. We went at a gentle pace but covered a lot of ground as he introduced us to the hidden elevators around the city. Very knowledgeable, friendly and funny guide",
-      author: "S. Crawford",
-      rating: 5,
-    },
-    {
-      id: "2",
-      quote: "We had an amazing experience in Lisbon! The itinerary was perfectly organized, showcasing the city's rich history, culture, and stunning views. A special shoutout to our guide, Mauro, who was absolutely fantastic. His knowledge, enthusiasm, and passion made the experience truly unforgettable.",
-      author: "Emily J.",
-      rating: 5,
-    },
-    {
-      id: "3",
-      quote: "Enjoyed a wonderful day exploring Sintra and Cascais with our guide Mauro! He is very knowledgeable and had great stories to share about the castle! We also stopped at two cute towns where he shared some great recommendations with us.",
-      author: "Rose Belford Grace",
-      rating: 5,
-    },
-  ];
+  const { data: walkingTours = [] } = useQuery<CategoryTour[]>({
+    queryKey: ["/api/category-tours/walking-tours"],
+  });
+
+  if (toursLoading || testimonialsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -125,16 +48,20 @@ export default function Home() {
             Our Signature Experiences
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredTours.map((tour) => (
+            {tours.map((tour) => (
               <TourCard key={tour.id} {...tour} />
             ))}
           </div>
         </div>
       </section>
 
-      <CategorySection id="van-tours" title="Van Tours" tours={vanTours} />
+      {vanTours.length > 0 && (
+        <CategorySection id="van-tours" title="Van Tours" tours={vanTours} />
+      )}
       
-      <CategorySection id="walking-tours" title="Walking Tours" tours={walkingTours} />
+      {walkingTours.length > 0 && (
+        <CategorySection id="walking-tours" title="Walking Tours" tours={walkingTours} />
+      )}
 
       <section id="about">
         <AboutSection />
