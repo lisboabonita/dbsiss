@@ -2,9 +2,11 @@ import { Facebook, Instagram, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useToursModal } from "@/lib/ToursModalContext";
 
 export default function Footer() {
   const { t } = useLanguage();
+  const { openToursModal } = useToursModal();
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,6 +23,20 @@ export default function Footer() {
     
     if (links[platform]) {
       window.open(links[platform], platform === 'facebook' || platform === 'instagram' ? '_blank' : undefined);
+    }
+  };
+
+  const handleQuickLinkClick = (linkLabel: string) => {
+    if (linkLabel === t.nav.home) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (linkLabel === t.nav.tours) {
+      openToursModal();
+    } else if (linkLabel === t.nav.privateTours) {
+      document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (linkLabel === t.nav.about) {
+      document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (linkLabel === t.nav.contact) {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
   };
 
@@ -77,7 +93,7 @@ export default function Footer() {
               {[t.nav.home, t.nav.tours, t.nav.privateTours, t.nav.about, t.nav.contact].map((link) => (
                 <li key={link}>
                   <button 
-                    onClick={() => console.log(`Footer link clicked: ${link}`)}
+                    onClick={() => handleQuickLinkClick(link)}
                     className="text-white/70 hover:text-white transition-colors"
                     data-testid={`link-footer-${link.toLowerCase().replace(' ', '-')}`}
                   >

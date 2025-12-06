@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, Moon, Sun } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useToursModal } from "@/lib/ToursModalContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function Navigation() {
@@ -10,6 +11,7 @@ export default function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const { t } = useLanguage();
+  const { openToursModal } = useToursModal();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -40,11 +42,17 @@ export default function Navigation() {
     { label: t.nav.contact, href: "#contact" },
   ];
 
-  const handleNavClick = (href: string) => {
-    console.log('Navigation clicked:', href);
+  const handleNavClick = (href: string, label: string) => {
     setIsMobileMenuOpen(false);
     
-    if (href.startsWith('#')) {
+    if (label === t.nav.tours) {
+      openToursModal();
+      return;
+    }
+    
+    if (href === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (href.startsWith('#')) {
       const element = document.getElementById(href.substring(1));
       element?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -75,7 +83,7 @@ export default function Navigation() {
             {navLinks.map((link) => (
               <button
                 key={link.href}
-                onClick={() => handleNavClick(link.href)}
+                onClick={() => handleNavClick(link.href, link.label)}
                 className={`font-medium transition-colors hover:text-primary ${
                   isScrolled ? "text-foreground" : "text-white"
                 }`}
@@ -134,7 +142,7 @@ export default function Navigation() {
             {navLinks.map((link) => (
               <button
                 key={link.href}
-                onClick={() => handleNavClick(link.href)}
+                onClick={() => handleNavClick(link.href, link.label)}
                 className="block w-full text-left py-2 font-medium text-foreground hover:text-primary transition-colors"
                 data-testid={`mobile-link-${link.label.toLowerCase().replace(' ', '-')}`}
               >
