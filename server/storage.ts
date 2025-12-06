@@ -36,15 +36,6 @@ export class MemStorage implements IStorage {
         onSale: true,
       },
       {
-        id: "wine-tour",
-        title: "Food and Wine",
-        category: "Walking Tours",
-        price: 130,
-        rating: 5,
-        image: "/attached_assets/generated_images/Wine_tour_experience_image_e63deb15.png",
-        description: "Indulge in Portugal's culinary delights with wine tastings and authentic local cuisine experiences.",
-      },
-      {
         id: "fatima-tour",
         title: "Fátima Tour",
         category: "Van Tours",
@@ -65,15 +56,6 @@ export class MemStorage implements IStorage {
         image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png",
         description: "Discover the stunning Arrábida Natural Park with pristine beaches and award-winning wineries.",
         onSale: true,
-      },
-      {
-        id: "lisbon-unveiled",
-        title: "Lisbon Unveiled",
-        category: "Walking Tours",
-        price: 38,
-        rating: 4.75,
-        image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png",
-        description: "Walk through Lisbon's charming neighborhoods, discovering hidden gems and local stories.",
       },
     ];
 
@@ -104,10 +86,6 @@ export class MemStorage implements IStorage {
         { id: "nazare", title: "Nazaré Tow & Thrill", image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png" },
         { id: "fishing-villages", title: "Fishing and Surf Villages", image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png" },
         { id: "sintra-heritage", title: "Royal Heritage Sintra", image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png" },
-      ]],
-      ["walking-tours", [
-        { id: "taste-portugal", title: "Taste of Portugal", image: "/attached_assets/generated_images/Wine_tour_experience_image_e63deb15.png" },
-        { id: "lisbon-walk", title: "Lisbon Unveiled", image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png" },
       ]],
     ]);
   }

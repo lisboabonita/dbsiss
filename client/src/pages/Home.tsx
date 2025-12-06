@@ -24,9 +24,6 @@ export default function Home() {
     queryKey: ["/api/category-tours/van-tours"],
   });
 
-  const { data: walkingTours = [] } = useQuery<CategoryTour[]>({
-    queryKey: ["/api/category-tours/walking-tours"],
-  });
 
   if (toursLoading || testimonialsLoading) {
     return (
@@ -62,9 +59,6 @@ export default function Home() {
         <CategorySection id="van-tours" titleKey="vanTours" tours={vanTours} />
       )}
       
-      {walkingTours.length > 0 && (
-        <CategorySection id="walking-tours" titleKey="walkingTours" tours={walkingTours} />
-      )}
 
       <section id="about">
         <AboutSection />

@@ -18,6 +18,8 @@ export const translations = {
       title: "Nasze wyjątkowe doświadczenia",
       viewDetails: "Szczegóły",
       sale: "PROMOCJA",
+      perPerson: "za osobę",
+      bookNow: "Zarezerwuj",
     },
     categories: {
       vanTours: "Wycieczki busem",
@@ -64,6 +66,8 @@ export const translations = {
       title: "Our Signature Experiences",
       viewDetails: "View Details",
       sale: "SALE",
+      perPerson: "per person",
+      bookNow: "Book Now",
     },
     categories: {
       vanTours: "Van Tours",
