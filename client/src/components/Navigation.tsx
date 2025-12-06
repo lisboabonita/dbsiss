@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, Sparkles } from "lucide-react";
+import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, Sparkles, ChevronDown, Mail, MapPin, Facebook, Instagram } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useToursModal } from "@/lib/ToursModalContext";
@@ -11,6 +11,7 @@ export default function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const { t } = useLanguage();
   const { openToursModal } = useToursModal();
 
@@ -48,11 +49,11 @@ export default function Navigation() {
   };
 
   const navLinks = [
-    { label: t.nav.home, href: "/", icon: Home },
-    { label: t.nav.tours, href: "#tours", icon: Map },
-    { label: t.nav.privateTours, href: "#private", icon: Users },
-    { label: t.nav.about, href: "#about", icon: Info },
-    { label: t.nav.contact, href: "#contact", icon: Phone },
+    { label: t.nav.home, href: "/", icon: Home, expandable: false },
+    { label: t.nav.tours, href: "#tours", icon: Map, expandable: false },
+    { label: t.nav.privateTours, href: "#private", icon: Users, expandable: false },
+    { label: t.nav.about, href: "#about", icon: Info, expandable: true, type: "about" },
+    { label: t.nav.contact, href: "#contact", icon: Phone, expandable: true, type: "contact" },
   ];
 
   const handleNavClick = (href: string, label: string) => {
@@ -73,7 +74,12 @@ export default function Navigation() {
 
   const closeMobileMenu = () => {
     setIsMenuVisible(false);
+    setExpandedSection(null);
     setTimeout(() => setIsMobileMenuOpen(false), 300);
+  };
+
+  const toggleSection = (type: string) => {
+    setExpandedSection(expandedSection === type ? null : type);
   };
 
   return (
@@ -196,9 +202,93 @@ export default function Navigation() {
               </div>
 
               {/* Navigation Links */}
-              <div className="flex-1 p-6 space-y-2">
+              <div className="flex-1 p-6 space-y-2 overflow-y-auto">
                 {navLinks.map((link, index) => {
                   const Icon = link.icon;
+                  const isExpanded = link.expandable && expandedSection === link.type;
+                  
+                  if (link.expandable) {
+                    return (
+                      <div key={link.href} className="space-y-2">
+                        <button
+                          onClick={() => toggleSection(link.type!)}
+                          className={`group w-full flex items-center justify-between p-4 rounded-xl border transition-all duration-300 ${
+                            isExpanded 
+                              ? 'bg-white/10 border-white/20' 
+                              : 'bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20'
+                          }`}
+                          data-testid={`mobile-link-${link.label.toLowerCase().replace(' ', '-')}`}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`p-2 rounded-lg transition-all duration-300 ${
+                              isExpanded 
+                                ? 'bg-gradient-to-br from-blue-500/50 to-purple-500/50' 
+                                : 'bg-white/10 group-hover:bg-gradient-to-br group-hover:from-blue-500/50 group-hover:to-purple-500/50'
+                            }`}>
+                              <Icon className={`w-5 h-5 transition-colors ${isExpanded ? 'text-white' : 'text-white/70 group-hover:text-white'}`} />
+                            </div>
+                            <span className={`font-medium transition-colors ${isExpanded ? 'text-white' : 'text-white/80 group-hover:text-white'}`}>
+                              {link.label}
+                            </span>
+                          </div>
+                          <ChevronDown className={`w-5 h-5 text-white/50 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                        
+                        {/* Expanded Content */}
+                        <div className={`overflow-hidden transition-all duration-300 ${isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'}`}>
+                          {link.type === 'about' && (
+                            <div className="p-4 rounded-xl bg-white/5 border border-white/10 ml-4 space-y-3">
+                              <p className="text-white/70 text-sm leading-relaxed">
+                                {t.about.description.substring(0, 200)}...
+                              </p>
+                              <div className="flex gap-2 flex-wrap">
+                                <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs">{t.about.toursCount}</span>
+                                <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs">{t.about.rating}</span>
+                              </div>
+                            </div>
+                          )}
+                          
+                          {link.type === 'contact' && (
+                            <div className="p-4 rounded-xl bg-white/5 border border-white/10 ml-4 space-y-3">
+                              <a 
+                                href="tel:+351929361734" 
+                                className="flex items-center gap-3 text-white/70 hover:text-white transition-colors"
+                              >
+                                <Phone className="w-4 h-4 text-green-400" />
+                                <span className="text-sm">+351 929 361 734</span>
+                              </a>
+                              <a 
+                                href="mailto:lisboabonitatours@gmail.com" 
+                                className="flex items-center gap-3 text-white/70 hover:text-white transition-colors"
+                              >
+                                <Mail className="w-4 h-4 text-blue-400" />
+                                <span className="text-sm">lisboabonitatours@gmail.com</span>
+                              </a>
+                              <a 
+                                href="https://www.facebook.com/share/1N4aWKvpfF/?mibextid=wwXIfr" 
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-3 text-white/70 hover:text-white transition-colors"
+                              >
+                                <Facebook className="w-4 h-4 text-blue-500" />
+                                <span className="text-sm">Facebook</span>
+                              </a>
+                              <a 
+                                href="https://www.instagram.com/lisboabonitatours" 
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-3 text-white/70 hover:text-white transition-colors"
+                              >
+                                <Instagram className="w-4 h-4 text-pink-400" />
+                                <span className="text-sm">Instagram</span>
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
+                  
                   return (
                     <button
                       key={link.href}
