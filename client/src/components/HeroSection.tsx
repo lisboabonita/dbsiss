@@ -12,10 +12,6 @@ export default function HeroSection() {
     navigate('/tours');
   };
 
-  const handlePrivate = () => {
-    console.log('Private Tours clicked');
-  };
-
   const handleScrollDown = () => {
     document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -43,25 +39,14 @@ export default function HeroSection() {
           >
             {t.hero.subheading}
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
-            <Button 
-              size="lg"
-              className="w-full sm:w-auto backdrop-blur-sm bg-primary/90 hover:bg-primary text-primary-foreground px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg rounded-full font-semibold border border-primary-border shadow-lg"
-              onClick={handleExplore}
-              data-testid="button-explore-tours"
-            >
-              {t.hero.exploreTours}
-            </Button>
-            <Button 
-              size="lg"
-              variant="outline"
-              className="w-full sm:w-auto backdrop-blur-sm bg-white/10 hover:bg-white/20 text-white border-white/30 px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg rounded-full font-semibold"
-              onClick={handlePrivate}
-              data-testid="button-private-tours"
-            >
-              {t.hero.privateTours}
-            </Button>
-          </div>
+          <Button 
+            size="lg"
+            className="w-full sm:w-auto backdrop-blur-sm bg-primary/90 hover:bg-primary text-primary-foreground px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg rounded-full font-semibold border border-primary-border shadow-lg"
+            onClick={handleExplore}
+            data-testid="button-explore-tours"
+          >
+            {t.hero.exploreTours}
+          </Button>
         </div>
       </div>
 

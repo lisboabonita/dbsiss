@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, ChevronDown, Mail, Facebook, Instagram } from "lucide-react";
+import { Menu, X, Moon, Sun, Home, Map, Info, Phone, ChevronDown, Mail, Facebook, Instagram } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -50,7 +50,6 @@ export default function Navigation() {
   const navLinks = [
     { label: t.nav.home, href: "/", icon: Home, expandable: false },
     { label: t.nav.tours, href: "/tours", icon: Map, expandable: false },
-    { label: t.nav.privateTours, href: "#private", icon: Users, expandable: false },
     { label: t.nav.about, href: "#about", icon: Info, expandable: true, type: "about" },
     { label: t.nav.contact, href: "#contact", icon: Phone, expandable: true, type: "contact" },
   ];

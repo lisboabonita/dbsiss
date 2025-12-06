@@ -31,8 +31,6 @@ export default function Footer() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (linkLabel === t.nav.tours) {
       navigate('/tours');
-    } else if (linkLabel === t.nav.privateTours) {
-      document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
     } else if (linkLabel === t.nav.about) {
       document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
     } else if (linkLabel === t.nav.contact) {
@@ -90,7 +88,7 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-quick-links">{t.footer.quickLinks}</h4>
             <ul className="space-y-3">
-              {[t.nav.home, t.nav.tours, t.nav.privateTours, t.nav.about, t.nav.contact].map((link) => (
+              {[t.nav.home, t.nav.tours, t.nav.about, t.nav.contact].map((link) => (
                 <li key={link}>
                   <button 
                     onClick={() => handleQuickLinkClick(link)}
