@@ -1,14 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useLocation } from "wouter";
 import heroImage from "@assets/generated_images/Premium_coastal_hero_image_99d92f08.png";
 
 export default function HeroSection() {
   const { t } = useLanguage();
+  const [, navigate] = useLocation();
 
   const handleExplore = () => {
-    console.log('Explore Tours clicked');
-    document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
+    navigate('/tours');
   };
 
   const handlePrivate = () => {

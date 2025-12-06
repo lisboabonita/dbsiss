@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, ChevronDown, Mail, Facebook, Instagram } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
-import { useToursModal } from "@/lib/ToursModalContext";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function Navigation() {
@@ -13,7 +12,7 @@ export default function Navigation() {
   const [isDark, setIsDark] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const { t } = useLanguage();
-  const { openToursModal } = useToursModal();
+  const [, navigate] = useLocation();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -50,17 +49,17 @@ export default function Navigation() {
 
   const navLinks = [
     { label: t.nav.home, href: "/", icon: Home, expandable: false },
-    { label: t.nav.tours, href: "#tours", icon: Map, expandable: false },
+    { label: t.nav.tours, href: "/tours", icon: Map, expandable: false },
     { label: t.nav.privateTours, href: "#private", icon: Users, expandable: false },
     { label: t.nav.about, href: "#about", icon: Info, expandable: true, type: "about" },
     { label: t.nav.contact, href: "#contact", icon: Phone, expandable: true, type: "contact" },
   ];
 
-  const handleNavClick = (href: string, label: string) => {
+  const handleNavClick = (href: string) => {
     closeMobileMenu();
     
-    if (label === t.nav.tours) {
-      openToursModal();
+    if (href === '/tours') {
+      navigate('/tours');
       return;
     }
     
@@ -105,10 +104,10 @@ export default function Navigation() {
             </Link>
 
             <div className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => (
+              {navLinks.filter(link => !link.expandable).map((link) => (
                 <button
                   key={link.href}
-                  onClick={() => handleNavClick(link.href, link.label)}
+                  onClick={() => handleNavClick(link.href)}
                   className={`font-medium transition-colors hover:text-primary ${
                     isScrolled ? "text-foreground" : "text-white"
                   }`}
@@ -287,7 +286,7 @@ export default function Navigation() {
                   return (
                     <button
                       key={link.href}
-                      onClick={() => handleNavClick(link.href, link.label)}
+                      onClick={() => handleNavClick(link.href)}
                       className="group w-full flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-300"
                       data-testid={`mobile-link-${link.label.toLowerCase().replace(' ', '-')}`}
                       style={{ animationDelay: `${index * 50}ms` }}

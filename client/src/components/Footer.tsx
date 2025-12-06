@@ -2,11 +2,11 @@ import { Facebook, Instagram, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/LanguageContext";
-import { useToursModal } from "@/lib/ToursModalContext";
+import { useLocation } from "wouter";
 
 export default function Footer() {
   const { t } = useLanguage();
-  const { openToursModal } = useToursModal();
+  const [, navigate] = useLocation();
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +30,7 @@ export default function Footer() {
     if (linkLabel === t.nav.home) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (linkLabel === t.nav.tours) {
-      openToursModal();
+      navigate('/tours');
     } else if (linkLabel === t.nav.privateTours) {
       document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
     } else if (linkLabel === t.nav.about) {
