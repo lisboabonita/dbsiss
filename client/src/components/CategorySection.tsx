@@ -1,6 +1,8 @@
+import { useLanguage } from "@/lib/LanguageContext";
+
 interface CategorySectionProps {
   id: string;
-  title: string;
+  titleKey: "vanTours" | "walkingTours";
   tours: {
     id: string;
     title: string;
@@ -8,7 +10,9 @@ interface CategorySectionProps {
   }[];
 }
 
-export default function CategorySection({ id, title, tours }: CategorySectionProps) {
+export default function CategorySection({ id, titleKey, tours }: CategorySectionProps) {
+  const { t } = useLanguage();
+
   const handleTourClick = (tourId: string) => {
     console.log(`Tour clicked: ${tourId}`);
   };
@@ -20,7 +24,7 @@ export default function CategorySection({ id, title, tours }: CategorySectionPro
           className="font-serif text-3xl lg:text-4xl font-semibold mb-12 text-center text-white"
           data-testid={`text-category-title-${id}`}
         >
-          {title}
+          {t.categories[titleKey]}
         </h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

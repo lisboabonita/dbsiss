@@ -1,8 +1,11 @@
 import { Facebook, Instagram, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function Footer() {
+  const { t } = useLanguage();
+
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Newsletter subscription submitted');
@@ -21,12 +24,12 @@ export default function Footer() {
               Lisboa Bonita Tours
             </h3>
             <p className="text-white/70 mb-6" data-testid="text-footer-tagline">
-              Creating unforgettable experiences and exclusive journeys across Portugal.
+              {t.footer.tagline}
             </p>
             <div className="flex gap-4">
               <button
                 onClick={() => handleSocialClick('facebook')}
-                className="p-2 rounded-lg bg-muted hover-elevate transition-all"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all text-white"
                 aria-label="Facebook"
                 data-testid="link-facebook"
               >
@@ -34,7 +37,7 @@ export default function Footer() {
               </button>
               <button
                 onClick={() => handleSocialClick('instagram')}
-                className="p-2 rounded-lg bg-muted hover-elevate transition-all"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all text-white"
                 aria-label="Instagram"
                 data-testid="link-instagram"
               >
@@ -42,7 +45,7 @@ export default function Footer() {
               </button>
               <button
                 onClick={() => handleSocialClick('phone')}
-                className="p-2 rounded-lg bg-muted hover-elevate transition-all"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all text-white"
                 aria-label="Phone"
                 data-testid="link-phone"
               >
@@ -50,7 +53,7 @@ export default function Footer() {
               </button>
               <button
                 onClick={() => handleSocialClick('email')}
-                className="p-2 rounded-lg bg-muted hover-elevate transition-all"
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-all text-white"
                 aria-label="Email"
                 data-testid="link-email"
               >
@@ -60,9 +63,9 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-quick-links">Quick Links</h4>
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-quick-links">{t.footer.quickLinks}</h4>
             <ul className="space-y-3">
-              {['Home', 'Tours', 'Private Tours', 'About', 'Contact'].map((link) => (
+              {[t.nav.home, t.nav.tours, t.nav.privateTours, t.nav.about, t.nav.contact].map((link) => (
                 <li key={link}>
                   <button 
                     onClick={() => console.log(`Footer link clicked: ${link}`)}
@@ -77,28 +80,28 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-contact">Contact</h4>
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-contact">{t.footer.contact}</h4>
             <ul className="space-y-3 text-white/70">
               <li data-testid="text-footer-phone">+351 965 744 046</li>
-              <li data-testid="text-footer-email">booking@deluxetours.pt</li>
+              <li data-testid="text-footer-email">booking@lisboabonitatours.pt</li>
               <li data-testid="text-footer-address">Lisbon, Portugal</li>
             </ul>
           </div>
 
           <div>
-            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-newsletter">Newsletter</h4>
+            <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-newsletter">{t.footer.newsletter}</h4>
             <p className="text-white/70 mb-4" data-testid="text-footer-newsletter-description">
-              Subscribe to receive exclusive offers and travel tips.
+              {t.footer.newsletterDesc}
             </p>
             <form onSubmit={handleSubscribe} className="space-y-3">
               <Input
                 type="email"
-                placeholder="Your email"
+                placeholder={t.footer.emailPlaceholder}
                 required
                 data-testid="input-newsletter-email"
               />
               <Button type="submit" className="w-full" data-testid="button-subscribe">
-                Subscribe
+                {t.footer.subscribe}
               </Button>
             </form>
           </div>
@@ -106,7 +109,7 @@ export default function Footer() {
 
         <div className="pt-8 border-t border-white/10 text-center text-white/60">
           <p data-testid="text-copyright">
-            © 2025 Lisboa Bonita Tours. All rights reserved.
+            {t.footer.copyright}
           </p>
         </div>
       </div>

@@ -2,11 +2,14 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X, Moon, Sun } from "lucide-react";
 import { Link } from "wouter";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -30,11 +33,11 @@ export default function Navigation() {
   };
 
   const navLinks = [
-    { label: "Home", href: "/" },
-    { label: "Tours", href: "#tours" },
-    { label: "Private Tours", href: "#private" },
-    { label: "About", href: "#about" },
-    { label: "Contact", href: "#contact" },
+    { label: t.nav.home, href: "/" },
+    { label: t.nav.tours, href: "#tours" },
+    { label: t.nav.privateTours, href: "#private" },
+    { label: t.nav.about, href: "#about" },
+    { label: t.nav.contact, href: "#contact" },
   ];
 
   const handleNavClick = (href: string) => {
@@ -83,7 +86,9 @@ export default function Navigation() {
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher isScrolled={isScrolled} />
+            
             <button
               onClick={toggleTheme}
               className={`p-2 rounded-lg transition-colors ${
@@ -102,7 +107,7 @@ export default function Navigation() {
               data-testid="button-book-now"
               onClick={() => console.log('Book Now clicked')}
             >
-              Book Now
+              {t.nav.bookNow}
             </Button>
 
             <button
@@ -141,7 +146,7 @@ export default function Navigation() {
               data-testid="button-mobile-book-now"
               onClick={() => console.log('Mobile Book Now clicked')}
             >
-              Book Now
+              {t.nav.bookNow}
             </Button>
           </div>
         )}

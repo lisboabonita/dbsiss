@@ -1,10 +1,13 @@
 import { Award, Users, MapPin } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function AboutSection() {
+  const { t } = useLanguage();
+
   const stats = [
-    { icon: MapPin, label: "100+ Tours", value: "100+" },
-    { icon: Award, label: "5-Star Rated", value: "5.0" },
-    { icon: Users, label: "Expert Guides", value: "15+" },
+    { icon: MapPin, label: t.about.toursCount, value: "100+" },
+    { icon: Award, label: t.about.rating, value: "5.0" },
+    { icon: Users, label: t.about.guides, value: "15+" },
   ];
 
   return (
@@ -16,14 +19,10 @@ export default function AboutSection() {
               className="font-serif text-3xl lg:text-4xl font-semibold mb-6 text-white"
               data-testid="text-about-heading"
             >
-              Luxury, adventure, and unique moments tailored to you
+              {t.about.title}
             </h2>
             <p className="text-lg leading-relaxed text-white/90 mb-8" data-testid="text-about-description">
-              At Deluxe Tours, we believe that travel should be more than just sightseeing. 
-              Our carefully curated experiences combine authentic local culture, breathtaking 
-              scenery, and premium service to create unforgettable memories. Whether you're 
-              exploring historic palaces, savoring world-class wines, or discovering hidden 
-              coastal gems, our expert guides ensure every moment exceeds your expectations.
+              {t.about.description}
             </p>
             
             <div className="grid grid-cols-3 gap-6">

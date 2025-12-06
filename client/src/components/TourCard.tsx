@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Star, Eye } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 interface TourCardProps {
   id: string;
@@ -26,6 +27,8 @@ export default function TourCard({
   description,
   onSale = false,
 }: TourCardProps) {
+  const { t } = useLanguage();
+
   const handleViewDetails = () => {
     console.log(`View details for tour: ${id}`);
   };
@@ -61,7 +64,7 @@ export default function TourCard({
         <div className="absolute top-3 right-3 flex gap-2">
           {onSale && (
             <Badge variant="destructive" className="font-semibold" data-testid={`badge-sale-${id}`}>
-              SALE
+              {t.tours.sale}
             </Badge>
           )}
           <Badge className="bg-black/60 text-white backdrop-blur-sm border-0" data-testid={`badge-category-${id}`}>
@@ -107,7 +110,7 @@ export default function TourCard({
             </span>
           </div>
           <Button onClick={handleViewDetails} data-testid={`button-details-${id}`}>
-            View Details
+            {t.tours.viewDetails}
           </Button>
         </div>
       </div>

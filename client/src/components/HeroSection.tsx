@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 import heroImage from "@assets/generated_images/Premium_coastal_hero_image_99d92f08.png";
 
 export default function HeroSection() {
+  const { t } = useLanguage();
+
   const handleExplore = () => {
     console.log('Explore Tours clicked');
     document.getElementById('tours')?.scrollIntoView({ behavior: 'smooth' });
@@ -31,14 +34,13 @@ export default function HeroSection() {
             className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 tracking-tight"
             data-testid="text-hero-headline"
           >
-            Unforgettable experiences, exclusive journeys
+            {t.hero.headline}
           </h1>
           <p 
             className="text-lg md:text-xl text-white/90 mb-8 leading-relaxed max-w-3xl mx-auto"
             data-testid="text-hero-subheading"
           >
-            Discover Portugal's hidden treasures with our premium guided tours. 
-            Luxury, adventure, and authentic moments tailored just for you.
+            {t.hero.subheading}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button 
@@ -47,7 +49,7 @@ export default function HeroSection() {
               onClick={handleExplore}
               data-testid="button-explore-tours"
             >
-              Explore Tours
+              {t.hero.exploreTours}
             </Button>
             <Button 
               size="lg"
@@ -56,7 +58,7 @@ export default function HeroSection() {
               onClick={handlePrivate}
               data-testid="button-private-tours"
             >
-              Private Tours
+              {t.hero.privateTours}
             </Button>
           </div>
         </div>
