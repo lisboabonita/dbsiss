@@ -3,6 +3,8 @@ import { Link } from "wouter";
 import { ArrowLeft, ImagePlus, Clock, Euro, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
 
 interface TourPlaceholder {
   id: number;
@@ -20,6 +22,7 @@ export default function Tours() {
 
   const handleTourClick = (tour: TourPlaceholder) => {
     setSelectedTour(tour);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBack = () => {
@@ -27,150 +30,149 @@ export default function Tours() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950">
-      {/* Decorative Elements */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-20 right-10 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/3 left-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 right-1/4 w-48 h-48 bg-cyan-500/10 rounded-full blur-2xl" />
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8 pt-16">
-          {selectedTour ? (
-            <>
-              <button
-                onClick={handleBack}
-                className="p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
-                data-testid="button-back-to-tours"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <p className="text-blue-300 text-xs uppercase tracking-wider">Szczegóły</p>
-                <h1 className="font-serif text-2xl sm:text-3xl text-white" data-testid="text-tour-detail-title">
-                  {selectedTour.name}
-                </h1>
-              </div>
-            </>
-          ) : (
-            <>
-              <Link href="/">
+    <div className="min-h-screen bg-gradient-to-b from-black via-slate-900 to-black">
+      <Navigation />
+      
+      {/* Hero Section */}
+      <section className="relative pt-32 pb-16 px-4 sm:px-6">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
+        
+        <div className="relative z-10 max-w-6xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center gap-4 mb-12">
+            {selectedTour ? (
+              <>
                 <button
+                  onClick={handleBack}
                   className="p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
-                  data-testid="button-back-home"
+                  data-testid="button-back-to-tours"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
-              </Link>
-              <div>
-                <p className="text-blue-300 text-xs uppercase tracking-wider">Odkryj</p>
-                <h1 className="font-serif text-2xl sm:text-3xl text-white" data-testid="text-tours-title">
-                  {t.tours.title}
-                </h1>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Tour Detail View */}
-        {selectedTour ? (
-          <div className="max-w-2xl mx-auto space-y-6">
-            {/* Main Image Placeholder */}
-            <div className="overflow-hidden rounded-2xl bg-white/5 border border-white/10 aspect-video flex flex-col items-center justify-center backdrop-blur-sm">
-              <div className="p-6 rounded-full bg-white/10 mb-4">
-                <ImagePlus className="w-12 h-12 text-white/40" />
-              </div>
-              <div className="flex gap-2 mb-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-white/30 animate-pulse"></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-white/30 animate-pulse" style={{animationDelay: '0.2s'}}></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-white/30 animate-pulse" style={{animationDelay: '0.4s'}}></span>
-              </div>
-              <p className="text-white/40">Zdjęcie główne</p>
-            </div>
-
-            {/* Info Cards */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Clock className="w-5 h-5 text-blue-400" />
-                  <p className="text-blue-300 text-sm uppercase tracking-wider">Czas trwania</p>
+                <div>
+                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">Szczegóły wycieczki</p>
+                  <h1 className="font-serif text-3xl sm:text-4xl text-white" data-testid="text-tour-detail-title">
+                    {selectedTour.name}
+                  </h1>
                 </div>
-                <div className="flex gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
+              </>
+            ) : (
+              <>
+                <Link href="/">
+                  <button
+                    className="p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    data-testid="button-back-home"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                </Link>
+                <div>
+                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">Odkryj nasze</p>
+                  <h1 className="font-serif text-3xl sm:text-4xl text-white" data-testid="text-tours-title">
+                    {t.tours.title}
+                  </h1>
                 </div>
-              </div>
-              <div className="p-5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Euro className="w-5 h-5 text-green-400" />
-                  <p className="text-green-300 text-sm uppercase tracking-wider">Cena</p>
-                </div>
-                <div className="flex gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                </div>
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="p-6 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-              <div className="flex items-center gap-2 mb-4">
-                <MapPin className="w-5 h-5 text-purple-400" />
-                <p className="text-purple-300 text-sm uppercase tracking-wider">Opis wycieczki</p>
-              </div>
-              <div className="space-y-3">
-                <div className="h-4 bg-white/10 rounded-full w-full"></div>
-                <div className="h-4 bg-white/10 rounded-full w-4/5"></div>
-                <div className="h-4 bg-white/10 rounded-full w-3/5"></div>
-                <div className="h-4 bg-white/10 rounded-full w-4/5"></div>
-                <div className="h-4 bg-white/10 rounded-full w-2/5"></div>
-              </div>
-            </div>
-
-            {/* Book Button */}
-            <Button 
-              size="lg" 
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white border-0 shadow-lg shadow-purple-500/25 py-6 text-lg"
-              onClick={() => window.open(`mailto:lisboabonitatours@gmail.com?subject=Zapytanie: ${selectedTour.name}`, '_blank')}
-              data-testid="button-book-tour-detail"
-            >
-              {t.tours.bookNow}
-            </Button>
+              </>
+            )}
           </div>
-        ) : (
-          /* Tours Grid */
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {tourPlaceholders.map((tour) => (
-              <button
-                key={tour.id}
-                onClick={() => handleTourClick(tour)}
-                className="group overflow-hidden rounded-xl bg-white/5 border border-white/10 aspect-square flex flex-col items-center justify-center backdrop-blur-sm hover:bg-white/10 hover:border-white/20 hover:scale-[1.02] transition-all duration-300"
-                data-testid={`tour-placeholder-${tour.id}`}
-              >
-                <div className="p-4 rounded-full bg-white/10 group-hover:bg-gradient-to-br group-hover:from-blue-500/50 group-hover:to-purple-500/50 transition-all duration-300 mb-4">
-                  <ImagePlus className="w-8 h-8 text-white/40 group-hover:text-white/70 transition-colors" />
+
+          {/* Tour Detail View */}
+          {selectedTour ? (
+            <div className="max-w-3xl mx-auto space-y-8">
+              {/* Main Image Placeholder */}
+              <div className="overflow-hidden rounded-2xl bg-white/95 aspect-video flex flex-col items-center justify-center border-2 border-dashed border-gray-300">
+                <div className="p-6 rounded-full bg-gray-100 mb-4">
+                  <ImagePlus className="w-12 h-12 text-gray-400" />
                 </div>
                 <div className="flex gap-2 mb-3">
-                  <span className="w-2 h-2 rounded-full bg-white/30 group-hover:bg-blue-400 transition-colors"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30 group-hover:bg-purple-400 transition-colors"></span>
-                  <span className="w-2 h-2 rounded-full bg-white/30 group-hover:bg-cyan-400 transition-colors"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
                 </div>
-                <p className="text-white/50 text-sm group-hover:text-white/80 transition-colors">{tour.name}</p>
-              </button>
-            ))}
-          </div>
-        )}
+                <p className="text-gray-400">Zdjęcie główne</p>
+              </div>
 
-        {/* Footer */}
-        <div className="mt-12 text-center">
-          <p className="text-white/30 text-sm">Lisboa Bonita Tours</p>
+              {/* Info Cards */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Clock className="w-5 h-5 text-primary" />
+                    <p className="text-white/70 text-sm uppercase tracking-wider">Czas trwania</p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                  </div>
+                </div>
+                <div className="p-5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Euro className="w-5 h-5 text-primary" />
+                    <p className="text-white/70 text-sm uppercase tracking-wider">Cena</p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+                <div className="flex items-center gap-2 mb-4">
+                  <MapPin className="w-5 h-5 text-primary" />
+                  <p className="text-white/70 text-sm uppercase tracking-wider">Opis wycieczki</p>
+                </div>
+                <div className="space-y-3">
+                  <div className="h-4 bg-white/20 rounded-full w-full"></div>
+                  <div className="h-4 bg-white/20 rounded-full w-4/5"></div>
+                  <div className="h-4 bg-white/20 rounded-full w-3/5"></div>
+                  <div className="h-4 bg-white/20 rounded-full w-4/5"></div>
+                  <div className="h-4 bg-white/20 rounded-full w-2/5"></div>
+                </div>
+              </div>
+
+              {/* Book Button */}
+              <Button 
+                size="lg" 
+                className="w-full py-6 text-lg"
+                onClick={() => window.open(`mailto:lisboabonitatours@gmail.com?subject=Zapytanie: ${selectedTour.name}`, '_blank')}
+                data-testid="button-book-tour-detail"
+              >
+                {t.tours.bookNow}
+              </Button>
+            </div>
+          ) : (
+            /* Tours Grid */
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {tourPlaceholders.map((tour) => (
+                <button
+                  key={tour.id}
+                  onClick={() => handleTourClick(tour)}
+                  className="group overflow-hidden rounded-xl bg-white/95 aspect-[4/3] flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-primary/50 hover:bg-white transition-all duration-300"
+                  data-testid={`tour-placeholder-${tour.id}`}
+                >
+                  <div className="p-3 rounded-full bg-gray-100 group-hover:bg-primary/10 transition-all duration-300 mb-3">
+                    <ImagePlus className="w-8 h-8 text-gray-400 group-hover:text-primary transition-colors" />
+                  </div>
+                  <div className="flex gap-2 mb-2">
+                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
+                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
+                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
+                  </div>
+                  <p className="text-gray-500 text-sm group-hover:text-gray-700 transition-colors">{tour.name}</p>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      </section>
+
+      {/* Footer */}
+      <section className="relative">
+        <Footer />
+      </section>
     </div>
   );
 }
