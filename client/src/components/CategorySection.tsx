@@ -1,4 +1,5 @@
 import { useLanguage } from "@/lib/LanguageContext";
+import { ImagePlus } from "lucide-react";
 
 interface CategorySectionProps {
   id: string;
@@ -13,9 +14,7 @@ interface CategorySectionProps {
 export default function CategorySection({ id, titleKey, tours }: CategorySectionProps) {
   const { t } = useLanguage();
 
-  const handleTourClick = (tourId: string) => {
-    console.log(`Tour clicked: ${tourId}`);
-  };
+  const placeholders = [1, 2, 3, 4];
 
   return (
     <section className="py-12 sm:py-16 lg:py-24" data-testid={`section-category-${id}`}>
@@ -27,33 +26,21 @@ export default function CategorySection({ id, titleKey, tours }: CategorySection
           {t.categories[titleKey]}
         </h2>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-          {tours.map((tour, index) => (
-            <button
-              key={tour.id}
-              onClick={() => handleTourClick(tour.id)}
-              className={`
-                relative overflow-hidden rounded-lg group cursor-pointer
-                ${index === 0 ? 'md:col-span-2 aspect-[21/9]' : 'aspect-[16/9]'}
-                min-h-[200px] sm:min-h-[300px]
-              `}
-              data-testid={`button-tour-${tour.id}`}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          {placeholders.map((num) => (
+            <div
+              key={num}
+              className="relative overflow-hidden rounded-lg bg-white/95 aspect-[16/9] min-h-[180px] sm:min-h-[220px] flex flex-col items-center justify-center border-2 border-dashed border-gray-300"
+              data-testid={`placeholder-tour-${num}`}
             >
-              <img
-                src={tour.image}
-                alt={tour.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <h3 
-                  className="font-serif text-xl sm:text-2xl lg:text-4xl font-bold text-white text-center px-4 sm:px-6 opacity-90 group-hover:opacity-100 transition-all duration-300 transform group-hover:scale-110"
-                  data-testid={`text-tour-title-${tour.id}`}
-                >
-                  {tour.title}
-                </h3>
+              <ImagePlus className="w-12 h-12 sm:w-16 sm:h-16 text-gray-400 mb-3" />
+              <div className="flex gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-gray-300"></span>
+                <span className="w-2 h-2 rounded-full bg-gray-300"></span>
+                <span className="w-2 h-2 rounded-full bg-gray-300"></span>
               </div>
-            </button>
+              <p className="text-gray-400 text-sm">Dodaj zdjęcie #{num}</p>
+            </div>
           ))}
         </div>
       </div>
