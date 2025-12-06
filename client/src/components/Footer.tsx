@@ -12,7 +12,16 @@ export default function Footer() {
   };
 
   const handleSocialClick = (platform: string) => {
-    console.log(`Social link clicked: ${platform}`);
+    const links: Record<string, string> = {
+      facebook: "https://www.facebook.com/share/1N4aWKvpfF/?mibextid=wwXIfr",
+      instagram: "https://www.instagram.com/lisboabonitatours",
+      phone: "tel:+351929361734",
+      email: "mailto:lisboabonitatours@gmail.com",
+    };
+    
+    if (links[platform]) {
+      window.open(links[platform], platform === 'facebook' || platform === 'instagram' ? '_blank' : undefined);
+    }
   };
 
   return (
@@ -82,8 +91,8 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-lg mb-4 text-white" data-testid="text-footer-contact">{t.footer.contact}</h4>
             <ul className="space-y-3 text-white/70">
-              <li data-testid="text-footer-phone">+351 965 744 046</li>
-              <li data-testid="text-footer-email">booking@lisboabonitatours.pt</li>
+              <li data-testid="text-footer-phone">+351 929361734</li>
+              <li data-testid="text-footer-email">lisboabonitatours@gmail.com</li>
               <li data-testid="text-footer-address">Lisbon, Portugal</li>
             </ul>
           </div>
