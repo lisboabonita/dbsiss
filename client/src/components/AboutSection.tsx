@@ -11,32 +11,32 @@ export default function AboutSection() {
   ];
 
   return (
-    <section className="py-16 lg:py-24" data-testid="section-about">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid lg:grid-cols-2 gap-12 items-center">
+    <section className="py-12 sm:py-16 lg:py-24" data-testid="section-about">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           <div>
             <h2 
-              className="font-serif text-3xl lg:text-4xl font-semibold mb-6 text-white"
+              className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-4 sm:mb-6 text-white"
               data-testid="text-about-heading"
             >
               {t.about.title}
             </h2>
-            <p className="text-lg leading-relaxed text-white/90 mb-8" data-testid="text-about-description">
+            <p className="text-base sm:text-lg leading-relaxed text-white/90 mb-6 sm:mb-8" data-testid="text-about-description">
               {t.about.description}
             </p>
             
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6">
               {stats.map((stat, index) => (
                 <div 
                   key={index} 
-                  className="text-center p-4 rounded-lg bg-white/5 backdrop-blur-sm"
+                  className="text-center p-3 sm:p-4 rounded-lg bg-white/5 backdrop-blur-sm"
                   data-testid={`stat-${index}`}
                 >
-                  <stat.icon className="w-8 h-8 mx-auto mb-2 text-primary" />
-                  <div className="text-2xl font-bold mb-1 text-white" data-testid={`stat-value-${index}`}>
+                  <stat.icon className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-2 text-primary" />
+                  <div className="text-lg sm:text-2xl font-bold mb-1 text-white" data-testid={`stat-value-${index}`}>
                     {stat.value}
                   </div>
-                  <div className="text-sm text-white/70" data-testid={`stat-label-${index}`}>
+                  <div className="text-xs sm:text-sm text-white/70" data-testid={`stat-label-${index}`}>
                     {stat.label}
                   </div>
                 </div>

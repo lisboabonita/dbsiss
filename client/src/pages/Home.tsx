@@ -42,12 +42,12 @@ export default function Home() {
       
       <HeroSection />
 
-      <section id="tours" className="py-16 lg:py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-12 text-center text-white" data-testid="text-featured-heading">
+      <section id="tours" className="py-12 sm:py-16 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-8 sm:mb-12 text-center text-white" data-testid="text-featured-heading">
             {t.tours.title}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {tours.map((tour) => (
               <TourCard key={tour.id} {...tour} />
             ))}
@@ -64,15 +64,15 @@ export default function Home() {
         <AboutSection />
       </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="font-serif text-3xl lg:text-4xl font-semibold mb-4 text-center text-white" data-testid="text-testimonials-heading">
+      <section className="py-12 sm:py-16 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-3 sm:mb-4 text-center text-white" data-testid="text-testimonials-heading">
             {t.testimonials.title}
           </h2>
-          <p className="text-center text-white/80 mb-12 text-lg" data-testid="text-testimonials-subheading">
+          <p className="text-center text-white/80 mb-8 sm:mb-12 text-base sm:text-lg" data-testid="text-testimonials-subheading">
             {t.testimonials.subtitle}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {testimonials.map((testimonial) => (
               <TestimonialCard key={testimonial.id} {...testimonial} />
             ))}

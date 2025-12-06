@@ -28,24 +28,24 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/60" />
       </div>
       
-      <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
-        <div className="backdrop-blur-md bg-white/10 dark:bg-black/20 rounded-2xl p-12 border border-white/20">
+      <div className="relative z-10 text-center px-4 sm:px-6 max-w-5xl mx-auto w-full">
+        <div className="backdrop-blur-md bg-white/10 dark:bg-black/20 rounded-2xl p-6 sm:p-8 lg:p-12 border border-white/20">
           <h1 
-            className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 tracking-tight"
+            className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-4 sm:mb-6 tracking-tight"
             data-testid="text-hero-headline"
           >
             {t.hero.headline}
           </h1>
           <p 
-            className="text-lg md:text-xl text-white/90 mb-8 leading-relaxed max-w-3xl mx-auto"
+            className="text-base sm:text-lg md:text-xl text-white/90 mb-6 sm:mb-8 leading-relaxed max-w-3xl mx-auto"
             data-testid="text-hero-subheading"
           >
             {t.hero.subheading}
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
             <Button 
               size="lg"
-              className="backdrop-blur-sm bg-primary/90 hover:bg-primary text-primary-foreground px-8 py-6 text-lg rounded-full font-semibold border border-primary-border shadow-lg"
+              className="w-full sm:w-auto backdrop-blur-sm bg-primary/90 hover:bg-primary text-primary-foreground px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg rounded-full font-semibold border border-primary-border shadow-lg"
               onClick={handleExplore}
               data-testid="button-explore-tours"
             >
@@ -54,7 +54,7 @@ export default function HeroSection() {
             <Button 
               size="lg"
               variant="outline"
-              className="backdrop-blur-sm bg-white/10 hover:bg-white/20 text-white border-white/30 px-8 py-6 text-lg rounded-full font-semibold"
+              className="w-full sm:w-auto backdrop-blur-sm bg-white/10 hover:bg-white/20 text-white border-white/30 px-6 sm:px-8 py-5 sm:py-6 text-base sm:text-lg rounded-full font-semibold"
               onClick={handlePrivate}
               data-testid="button-private-tours"
             >

@@ -26,8 +26,8 @@ export default function Footer() {
 
   return (
     <footer className="bg-black/40 backdrop-blur-md border-t border-white/10" data-testid="footer-main">
-      <div className="max-w-7xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 mb-8 sm:mb-12">
           <div>
             <h3 className="font-serif text-2xl font-bold mb-4 text-white" data-testid="text-footer-brand">
               Lisboa Bonita Tours
