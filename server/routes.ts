@@ -1,9 +1,12 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import path from "path";
+import express from "express";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve static assets
+  app.use("/attached_assets", express.static("attached_assets"));
+
   // Get all tours
   app.get("/api/tours", async (_req, res) => {
     try {
@@ -57,24 +60,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve static images
-  app.get("/api/images/:type", (req, res) => {
-    const imageMap: Record<string, string> = {
-      palace: "Palace_tour_destination_image_233b7615.png",
-      wine: "Wine_tour_experience_image_e63deb15.png",
-      city: "Walking_tour_city_image_8b2a9d4a.png",
-      coastal: "Coastal_nature_tour_image_1d704142.png",
-      religious: "Religious_site_tour_image_04bb01a5.png",
-    };
-
-    const imageName = imageMap[req.params.type];
-    if (!imageName) {
-      return res.status(404).json({ error: "Image not found" });
-    }
-
-    const imagePath = path.join(process.cwd(), "attached_assets", "generated_images", imageName);
-    res.sendFile(imagePath);
-  });
 
   const httpServer = createServer(app);
 

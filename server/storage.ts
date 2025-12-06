@@ -21,7 +21,7 @@ export class MemStorage implements IStorage {
         category: "Private Tours",
         price: 450,
         rating: 5,
-        image: "/api/images/palace",
+        image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png",
         description: "Design your perfect journey with our exclusive private tours. Customized itineraries tailored to your preferences.",
       },
       {
@@ -31,7 +31,7 @@ export class MemStorage implements IStorage {
         price: 99,
         originalPrice: 120,
         rating: 5,
-        image: "/api/images/palace",
+        image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png",
         description: "Explore the magical palaces and gardens of Sintra, a UNESCO World Heritage site filled with romantic architecture.",
         onSale: true,
       },
@@ -41,7 +41,7 @@ export class MemStorage implements IStorage {
         category: "Walking Tours",
         price: 130,
         rating: 5,
-        image: "/api/images/wine",
+        image: "/attached_assets/generated_images/Wine_tour_experience_image_e63deb15.png",
         description: "Indulge in Portugal's culinary delights with wine tastings and authentic local cuisine experiences.",
       },
       {
@@ -51,7 +51,7 @@ export class MemStorage implements IStorage {
         price: 89,
         originalPrice: 100,
         rating: 4.67,
-        image: "/api/images/religious",
+        image: "/attached_assets/generated_images/Religious_site_tour_image_04bb01a5.png",
         description: "Visit the sacred Sanctuary of Fátima, one of the world's most important Catholic pilgrimage sites.",
         onSale: true,
       },
@@ -62,7 +62,7 @@ export class MemStorage implements IStorage {
         price: 89,
         originalPrice: 100,
         rating: 5,
-        image: "/api/images/coastal",
+        image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png",
         description: "Discover the stunning Arrábida Natural Park with pristine beaches and award-winning wineries.",
         onSale: true,
       },
@@ -72,7 +72,7 @@ export class MemStorage implements IStorage {
         category: "Walking Tours",
         price: 38,
         rating: 4.75,
-        image: "/api/images/city",
+        image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png",
         description: "Walk through Lisbon's charming neighborhoods, discovering hidden gems and local stories.",
       },
     ];
@@ -100,14 +100,14 @@ export class MemStorage implements IStorage {
 
     this.categoryTours = new Map([
       ["van-tours", [
-        { id: "arrabida-boat", title: "Arrábida Boat Tour", image: "/api/images/coastal" },
-        { id: "nazare", title: "Nazaré Tow & Thrill", image: "/api/images/coastal" },
-        { id: "fishing-villages", title: "Fishing and Surf Villages", image: "/api/images/city" },
-        { id: "sintra-heritage", title: "Royal Heritage Sintra", image: "/api/images/palace" },
+        { id: "arrabida-boat", title: "Arrábida Boat Tour", image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png" },
+        { id: "nazare", title: "Nazaré Tow & Thrill", image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png" },
+        { id: "fishing-villages", title: "Fishing and Surf Villages", image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png" },
+        { id: "sintra-heritage", title: "Royal Heritage Sintra", image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png" },
       ]],
       ["walking-tours", [
-        { id: "taste-portugal", title: "Taste of Portugal", image: "/api/images/wine" },
-        { id: "lisbon-walk", title: "Lisbon Unveiled", image: "/api/images/city" },
+        { id: "taste-portugal", title: "Taste of Portugal", image: "/attached_assets/generated_images/Wine_tour_experience_image_e63deb15.png" },
+        { id: "lisbon-walk", title: "Lisbon Unveiled", image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png" },
       ]],
     ]);
   }
