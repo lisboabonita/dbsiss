@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, Sparkles, ChevronDown, Mail, MapPin, Facebook, Instagram } from "lucide-react";
+import { Menu, X, Moon, Sun, Home, Map, Users, Info, Phone, ChevronDown, Mail, Facebook, Instagram } from "lucide-react";
 import { Link } from "wouter";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useToursModal } from "@/lib/ToursModalContext";
@@ -185,12 +185,7 @@ export default function Navigation() {
             <div className="relative h-full flex flex-col">
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-white/10">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-full bg-gradient-to-br from-blue-500 to-purple-600">
-                    <Sparkles className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="font-serif text-lg text-white">Menu</span>
-                </div>
+                <span className="font-serif text-lg text-white">Menu</span>
                 <button
                   onClick={closeMobileMenu}
                   className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
