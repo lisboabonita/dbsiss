@@ -8,31 +8,22 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Pencil, Trash2, Upload, X, LogOut, Lock, Image as ImageIcon, Euro, Clock } from "lucide-react";
-import type { Tour } from "@shared/schema";
+import { 
+  Plus, Pencil, Trash2, Upload, X, LogOut, Lock, 
+  Image as ImageIcon, Euro, Clock, BarChart3, Settings,
+  MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail
+} from "lucide-react";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric } from "@shared/schema";
+
+type AdminSection = "tours" | "analytics" | "media" | "content";
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
-  const [editingTour, setEditingTour] = useState<Tour | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
+  const [activeSection, setActiveSection] = useState<AdminSection>("tours");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const { toast } = useToast();
-
-  const [formData, setFormData] = useState({
-    title: "",
-    titlePl: "",
-    description: "",
-    descriptionPl: "",
-    price: 0,
-    originalPrice: 0,
-    duration: "",
-    category: "Van Tours",
-    images: [] as string[],
-    rating: 5,
-    onSale: false,
-    featured: false,
-  });
 
   useEffect(() => {
     const savedToken = localStorage.getItem("adminToken");
@@ -41,11 +32,6 @@ export default function Admin() {
       setIsAuthenticated(true);
     }
   }, []);
-
-  const { data: tours = [], isLoading } = useQuery<Tour[]>({
-    queryKey: ["/api/tours"],
-    enabled: isAuthenticated,
-  });
 
   const loginMutation = useMutation({
     mutationFn: async (pwd: string) => {
@@ -62,167 +48,6 @@ export default function Admin() {
       toast({ title: "Błędne hasło", variant: "destructive" });
     },
   });
-
-  const createTourMutation = useMutation({
-    mutationFn: async (tour: typeof formData) => {
-      const res = await fetch("/api/admin/tours", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(tour),
-      });
-      if (!res.ok) throw new Error("Failed to create tour");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
-      resetForm();
-      toast({ title: "Wycieczka utworzona" });
-    },
-    onError: () => {
-      toast({ title: "Błąd tworzenia wycieczki", variant: "destructive" });
-    },
-  });
-
-  const updateTourMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: typeof formData }) => {
-      const res = await fetch(`/api/admin/tours/${id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) throw new Error("Failed to update tour");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
-      resetForm();
-      toast({ title: "Wycieczka zaktualizowana" });
-    },
-    onError: () => {
-      toast({ title: "Błąd aktualizacji", variant: "destructive" });
-    },
-  });
-
-  const deleteTourMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await fetch(`/api/admin/tours/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error("Failed to delete tour");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
-      toast({ title: "Wycieczka usunięta" });
-    },
-    onError: () => {
-      toast({ title: "Błąd usuwania", variant: "destructive" });
-    },
-  });
-
-  const uploadImageMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formDataUpload = new FormData();
-      formDataUpload.append("image", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: formDataUpload,
-      });
-      if (!res.ok) throw new Error("Failed to upload image");
-      return res.json();
-    },
-    onSuccess: (data) => {
-      setFormData((prev) => ({ ...prev, images: [...prev.images, data.url] }));
-      toast({ title: "Zdjęcie dodane" });
-    },
-    onError: () => {
-      toast({ title: "Błąd przesyłania zdjęcia", variant: "destructive" });
-    },
-  });
-
-  const resetForm = () => {
-    setFormData({
-      title: "",
-      titlePl: "",
-      description: "",
-      descriptionPl: "",
-      price: 0,
-      originalPrice: 0,
-      duration: "",
-      category: "Van Tours",
-      images: [],
-      rating: 5,
-      onSale: false,
-      featured: false,
-    });
-    setEditingTour(null);
-    setIsCreating(false);
-  };
-
-  const handleEdit = (tour: Tour) => {
-    setEditingTour(tour);
-    setIsCreating(true);
-    setFormData({
-      title: tour.title,
-      titlePl: tour.titlePl || "",
-      description: tour.description,
-      descriptionPl: tour.descriptionPl || "",
-      price: tour.price,
-      originalPrice: tour.originalPrice || 0,
-      duration: tour.duration || "",
-      category: tour.category,
-      images: tour.images || [],
-      rating: tour.rating || 5,
-      onSale: tour.onSale || false,
-      featured: tour.featured || false,
-    });
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (editingTour) {
-      updateTourMutation.mutate({ id: editingTour.id, data: formData });
-    } else {
-      createTourMutation.mutate(formData);
-    }
-  };
-
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      uploadImageMutation.mutate(file);
-    }
-  };
-
-  const removeImage = async (index: number) => {
-    const imageUrl = formData.images[index];
-    if (imageUrl && imageUrl.startsWith("/attached_assets/uploads/")) {
-      try {
-        await fetch("/api/admin/images", {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ url: imageUrl }),
-        });
-      } catch (error) {
-        console.error("Failed to delete image from server:", error);
-      }
-    }
-    setFormData((prev) => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index),
-    }));
-  };
 
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
@@ -274,327 +99,661 @@ export default function Admin() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-black via-slate-900 to-black">
-      <header className="sticky top-0 z-50 backdrop-blur-lg bg-black/50 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="font-serif text-2xl text-white">Panel Admina</h1>
-          <div className="flex items-center gap-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setEditingTour(null);
-                setFormData({
-                  title: "",
-                  titlePl: "",
-                  description: "",
-                  descriptionPl: "",
-                  price: 0,
-                  originalPrice: 0,
-                  duration: "",
-                  category: "Van Tours",
-                  images: [],
-                  rating: 5,
-                  onSale: false,
-                  featured: false,
-                });
-                setIsCreating(true);
-              }}
-              className="text-white border-white/30"
-              data-testid="button-add-tour"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Dodaj wycieczkę
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleLogout}
-              className="text-white/70 hover:text-white"
-              data-testid="button-logout"
-            >
-              <LogOut className="w-5 h-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+  const menuItems = [
+    { id: "tours" as AdminSection, label: "Wycieczki", icon: MapPin },
+    { id: "analytics" as AdminSection, label: "Statystyki", icon: BarChart3 },
+    { id: "media" as AdminSection, label: "Zdjęcia", icon: ImageIcon },
+    { id: "content" as AdminSection, label: "Treści", icon: Settings },
+  ];
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        {isCreating ? (
-          <Card className="p-6 bg-white/10 backdrop-blur-lg border-white/20">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-serif text-2xl text-white">
-                {editingTour ? "Edytuj wycieczkę" : "Nowa wycieczka"}
-              </h2>
-              <Button variant="ghost" size="icon" onClick={resetForm} className="text-white/70">
-                <X className="w-5 h-5" />
-              </Button>
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-black via-slate-900 to-black flex">
+      {/* Sidebar */}
+      <aside className={`${sidebarOpen ? 'w-64' : 'w-16'} transition-all duration-300 bg-black/50 backdrop-blur-lg border-r border-white/10 flex flex-col`}>
+        <div className="p-4 border-b border-white/10 flex items-center justify-between">
+          {sidebarOpen && <h1 className="font-serif text-xl text-white">Admin</h1>}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="text-white/70 hover:text-white"
+          >
+            <Menu className="w-5 h-5" />
+          </Button>
+        </div>
+        
+        <nav className="flex-1 p-2">
+          {menuItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveSection(item.id)}
+              className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg mb-1 transition-colors ${
+                activeSection === item.id 
+                  ? 'bg-primary/20 text-primary' 
+                  : 'text-white/70 hover:bg-white/10 hover:text-white'
+              }`}
+              data-testid={`nav-${item.id}`}
+            >
+              <item.icon className="w-5 h-5 flex-shrink-0" />
+              {sidebarOpen && (
+                <>
+                  <span className="flex-1 text-left">{item.label}</span>
+                  <ChevronRight className={`w-4 h-4 transition-transform ${activeSection === item.id ? 'rotate-90' : ''}`} />
+                </>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-white/10">
+          <Button
+            variant="ghost"
+            size={sidebarOpen ? "default" : "icon"}
+            onClick={handleLogout}
+            className="w-full text-white/70 hover:text-white"
+            data-testid="button-logout"
+          >
+            <LogOut className="w-5 h-5" />
+            {sidebarOpen && <span className="ml-2">Wyloguj</span>}
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-auto">
+        <header className="sticky top-0 z-40 backdrop-blur-lg bg-black/50 border-b border-white/10 px-6 py-4">
+          <h2 className="font-serif text-2xl text-white">
+            {menuItems.find(m => m.id === activeSection)?.label}
+          </h2>
+        </header>
+
+        <div className="p-6">
+          {activeSection === "tours" && <ToursSection token={token} />}
+          {activeSection === "analytics" && <AnalyticsSection token={token} />}
+          {activeSection === "media" && <MediaSection token={token} />}
+          {activeSection === "content" && <ContentSection token={token} />}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// Tours Section Component
+function ToursSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [editingTour, setEditingTour] = useState<Tour | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    titlePl: "",
+    description: "",
+    descriptionPl: "",
+    price: 0,
+    originalPrice: 0,
+    duration: "",
+    category: "Van Tours",
+    images: [] as string[],
+    rating: 5,
+    onSale: false,
+    featured: false,
+  });
+
+  const { data: tours = [], isLoading } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
+
+  const createTourMutation = useMutation({
+    mutationFn: async (tour: typeof formData) => {
+      const res = await fetch("/api/admin/tours", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(tour),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
+      resetForm();
+      toast({ title: "Wycieczka utworzona" });
+    },
+    onError: () => toast({ title: "Błąd", variant: "destructive" }),
+  });
+
+  const updateTourMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: typeof formData }) => {
+      const res = await fetch(`/api/admin/tours/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
+      resetForm();
+      toast({ title: "Zaktualizowano" });
+    },
+    onError: () => toast({ title: "Błąd", variant: "destructive" }),
+  });
+
+  const deleteTourMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/admin/tours/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
+      toast({ title: "Usunięto" });
+    },
+    onError: () => toast({ title: "Błąd", variant: "destructive" }),
+  });
+
+  const uploadImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formDataUpload = new FormData();
+      formDataUpload.append("image", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formDataUpload,
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setFormData((prev) => ({ ...prev, images: [...prev.images, data.url] }));
+      toast({ title: "Zdjęcie dodane" });
+    },
+    onError: () => toast({ title: "Błąd przesyłania", variant: "destructive" }),
+  });
+
+  const resetForm = () => {
+    setFormData({
+      title: "", titlePl: "", description: "", descriptionPl: "",
+      price: 0, originalPrice: 0, duration: "", category: "Van Tours",
+      images: [], rating: 5, onSale: false, featured: false,
+    });
+    setEditingTour(null);
+    setIsCreating(false);
+  };
+
+  const handleEdit = (tour: Tour) => {
+    setEditingTour(tour);
+    setIsCreating(true);
+    setFormData({
+      title: tour.title,
+      titlePl: tour.titlePl || "",
+      description: tour.description,
+      descriptionPl: tour.descriptionPl || "",
+      price: tour.price,
+      originalPrice: tour.originalPrice || 0,
+      duration: tour.duration || "",
+      category: tour.category,
+      images: tour.images || [],
+      rating: tour.rating || 5,
+      onSale: tour.onSale || false,
+      featured: tour.featured || false,
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingTour) {
+      updateTourMutation.mutate({ id: editingTour.id, data: formData });
+    } else {
+      createTourMutation.mutate(formData);
+    }
+  };
+
+  const removeImage = async (index: number) => {
+    const imageUrl = formData.images[index];
+    if (imageUrl && imageUrl.startsWith("/attached_assets/uploads/")) {
+      try {
+        await fetch("/api/admin/images", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ url: imageUrl }),
+        });
+      } catch (error) {
+        console.error("Failed to delete image:", error);
+      }
+    }
+    setFormData((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+  };
+
+  if (isCreating) {
+    return (
+      <Card className="p-6 bg-white/10 backdrop-blur-lg border-white/20">
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="font-serif text-xl text-white">
+            {editingTour ? "Edytuj wycieczkę" : "Nowa wycieczka"}
+          </h3>
+          <Button variant="ghost" size="icon" onClick={resetForm} className="text-white/70">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div>
+                <Label className="text-white/80">Tytuł (EN)</Label>
+                <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white" required data-testid="input-tour-title" />
+              </div>
+              <div>
+                <Label className="text-white/80">Tytuł (PL)</Label>
+                <Input value={formData.titlePl} onChange={(e) => setFormData({ ...formData, titlePl: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white" data-testid="input-tour-title-pl" />
+              </div>
+              <div>
+                <Label className="text-white/80">Opis (EN)</Label>
+                <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white min-h-[100px]" required data-testid="input-tour-description" />
+              </div>
+              <div>
+                <Label className="text-white/80">Opis (PL)</Label>
+                <Textarea value={formData.descriptionPl} onChange={(e) => setFormData({ ...formData, descriptionPl: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white min-h-[100px]" data-testid="input-tour-description-pl" />
+              </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div>
-                    <Label className="text-white/80">Tytuł (EN)</Label>
-                    <Input
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      className="bg-white/10 border-white/20 text-white"
-                      required
-                      data-testid="input-tour-title"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-white/80">Tytuł (PL)</Label>
-                    <Input
-                      value={formData.titlePl}
-                      onChange={(e) => setFormData({ ...formData, titlePl: e.target.value })}
-                      className="bg-white/10 border-white/20 text-white"
-                      data-testid="input-tour-title-pl"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-white/80">Opis (EN)</Label>
-                    <Textarea
-                      value={formData.description}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      className="bg-white/10 border-white/20 text-white min-h-[100px]"
-                      required
-                      data-testid="input-tour-description"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-white/80">Opis (PL)</Label>
-                    <Textarea
-                      value={formData.descriptionPl}
-                      onChange={(e) => setFormData({ ...formData, descriptionPl: e.target.value })}
-                      className="bg-white/10 border-white/20 text-white min-h-[100px]"
-                      data-testid="input-tour-description-pl"
-                    />
-                  </div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-white/80 flex items-center gap-2"><Euro className="w-4 h-4" /> Cena</Label>
+                  <Input type="number" value={formData.price || ""} placeholder="0"
+                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
+                    className="bg-white/10 border-white/20 text-white" required data-testid="input-tour-price" />
                 </div>
-
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-white/80 flex items-center gap-2">
-                        <Euro className="w-4 h-4" /> Cena
-                      </Label>
-                      <Input
-                        type="number"
-                        value={formData.price || ""}
-                        onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
-                        className="bg-white/10 border-white/20 text-white"
-                        placeholder="0"
-                        required
-                        data-testid="input-tour-price"
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-white/80">Stara cena</Label>
-                      <Input
-                        type="number"
-                        value={formData.originalPrice || ""}
-                        onChange={(e) => setFormData({ ...formData, originalPrice: parseFloat(e.target.value) || 0 })}
-                        className="bg-white/10 border-white/20 text-white"
-                        placeholder="0"
-                        data-testid="input-tour-original-price"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="text-white/80 flex items-center gap-2">
-                      <Clock className="w-4 h-4" /> Czas trwania
-                    </Label>
-                    <Input
-                      value={formData.duration}
-                      onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                      className="bg-white/10 border-white/20 text-white"
-                      placeholder="np. 8 godzin"
-                      data-testid="input-tour-duration"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-white/80">Kategoria</Label>
-                    <select
-                      value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                      className="w-full bg-white/10 border border-white/20 text-white rounded-md px-3 py-2"
-                      data-testid="select-tour-category"
-                    >
-                      <option value="Van Tours">Van Tours</option>
-                      <option value="Walking Tours">Walking Tours</option>
-                      <option value="Private Tours">Private Tours</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={formData.onSale}
-                        onCheckedChange={(checked) => setFormData({ ...formData, onSale: checked })}
-                        data-testid="switch-tour-on-sale"
-                      />
-                      <Label className="text-white/80">Promocja</Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={formData.featured}
-                        onCheckedChange={(checked) => setFormData({ ...formData, featured: checked })}
-                        data-testid="switch-tour-featured"
-                      />
-                      <Label className="text-white/80">Wyróżniona</Label>
-                    </div>
-                  </div>
+                <div>
+                  <Label className="text-white/80">Stara cena</Label>
+                  <Input type="number" value={formData.originalPrice || ""} placeholder="0"
+                    onChange={(e) => setFormData({ ...formData, originalPrice: parseFloat(e.target.value) || 0 })}
+                    className="bg-white/10 border-white/20 text-white" data-testid="input-tour-original-price" />
                 </div>
               </div>
 
               <div>
-                <Label className="text-white/80 flex items-center gap-2 mb-3">
-                  <ImageIcon className="w-4 h-4" /> Zdjęcia
-                </Label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-                  {formData.images.map((img, index) => (
-                    <div key={index} className="relative group aspect-video rounded-lg overflow-hidden bg-white/10">
+                <Label className="text-white/80 flex items-center gap-2"><Clock className="w-4 h-4" /> Czas trwania (liczba godzin)</Label>
+                <Input value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white" placeholder="np. 8" data-testid="input-tour-duration" />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label className="text-white/80">Promocja</Label>
+                <Switch checked={formData.onSale} onCheckedChange={(v) => setFormData({ ...formData, onSale: v })} />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <Label className="text-white/80">Wyróżniona</Label>
+                <Switch checked={formData.featured} onCheckedChange={(v) => setFormData({ ...formData, featured: v })} />
+              </div>
+
+              <div>
+                <Label className="text-white/80 mb-2 block">Zdjęcia</Label>
+                <div className="grid grid-cols-3 gap-2 mb-2">
+                  {formData.images.map((img, i) => (
+                    <div key={i} className="relative aspect-video rounded overflow-hidden">
                       <img src={img} alt="" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute top-2 right-2 p-1.5 rounded-full bg-red-500/80 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                        data-testid={`button-remove-image-${index}`}
-                      >
-                        <X className="w-4 h-4" />
+                      <button type="button" onClick={() => removeImage(i)}
+                        className="absolute top-1 right-1 p-1 bg-red-500 rounded-full">
+                        <X className="w-3 h-3 text-white" />
                       </button>
                     </div>
                   ))}
-                  <label className="aspect-video rounded-lg border-2 border-dashed border-white/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary/50 transition-colors">
-                    <Upload className="w-8 h-8 text-white/40 mb-2" />
-                    <span className="text-white/40 text-sm">Dodaj zdjęcie</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleImageUpload}
-                      disabled={uploadImageMutation.isPending}
-                      data-testid="input-upload-image"
-                    />
-                  </label>
+                </div>
+                <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:border-primary/50">
+                  <Upload className="w-5 h-5 text-white/60" />
+                  <span className="text-white/60">Dodaj zdjęcie</span>
+                  <input type="file" accept="image/*" className="hidden"
+                    onChange={(e) => e.target.files?.[0] && uploadImageMutation.mutate(e.target.files[0])} />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <Button type="submit" disabled={createTourMutation.isPending || updateTourMutation.isPending}>
+              {editingTour ? "Zapisz zmiany" : "Dodaj wycieczkę"}
+            </Button>
+            <Button type="button" variant="outline" onClick={resetForm} className="text-white border-white/30">
+              Anuluj
+            </Button>
+          </div>
+        </form>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Button onClick={() => setIsCreating(true)} data-testid="button-add-tour">
+        <Plus className="w-4 h-4 mr-2" /> Dodaj wycieczkę
+      </Button>
+
+      {isLoading ? (
+        <div className="text-center py-12">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+        </div>
+      ) : tours.length === 0 ? (
+        <Card className="p-12 bg-white/10 border-white/20 text-center">
+          <MapPin className="w-12 h-12 text-white/30 mx-auto mb-4" />
+          <p className="text-white/60 mb-4">Brak wycieczek</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {tours.map((tour) => (
+            <Card key={tour.id} className="overflow-hidden bg-white/10 border-white/20" data-testid={`card-tour-${tour.id}`}>
+              <div className="aspect-video bg-white/5 relative">
+                {tour.images?.length > 0 ? (
+                  <img src={tour.images[0]} alt={tour.title} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <ImageIcon className="w-12 h-12 text-white/20" />
+                  </div>
+                )}
+                {tour.onSale && <span className="absolute top-2 left-2 px-2 py-1 bg-red-500 text-white text-xs rounded">Promocja</span>}
+              </div>
+              <div className="p-4">
+                <h3 className="font-semibold text-white mb-1">{tour.title}</h3>
+                <p className="text-white/60 text-sm line-clamp-2 mb-3">{tour.description}</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-primary font-bold">{tour.price}€</span>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(tour)} className="text-white/70 hover:text-white">
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300"
+                      onClick={() => confirm("Usunąć?") && deleteTourMutation.mutate(tour.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
-              <div className="flex gap-4">
-                <Button
-                  type="submit"
-                  disabled={createTourMutation.isPending || updateTourMutation.isPending}
-                  className="flex-1"
-                  data-testid="button-save-tour"
-                >
-                  {(createTourMutation.isPending || updateTourMutation.isPending) ? "Zapisywanie..." : "Zapisz wycieczkę"}
-                </Button>
-                <Button type="button" variant="outline" onClick={resetForm} className="border-white/30 text-white">
-                  Anuluj
-                </Button>
-              </div>
-            </form>
-          </Card>
+// Analytics Section Component
+function AnalyticsSection({ token }: { token: string }) {
+  const { data: metrics = [] } = useQuery<VisitMetric[]>({
+    queryKey: ["/api/admin/analytics"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/analytics?days=30", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+  });
+
+  const totalViews = metrics.reduce((sum, m) => sum + (m.pageViews || 0), 0);
+  const totalVisitors = metrics.reduce((sum, m) => sum + (m.uniqueVisitors || 0), 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="p-6 bg-white/10 border-white/20">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-primary/20 rounded-full">
+              <Eye className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <p className="text-white/60 text-sm">Odsłony (30 dni)</p>
+              <p className="text-2xl font-bold text-white">{totalViews}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-6 bg-white/10 border-white/20">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-green-500/20 rounded-full">
+              <BarChart3 className="w-6 h-6 text-green-400" />
+            </div>
+            <div>
+              <p className="text-white/60 text-sm">Unikalni (30 dni)</p>
+              <p className="text-2xl font-bold text-white">{totalVisitors}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-6 bg-white/10 border-white/20">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-500/20 rounded-full">
+              <Globe className="w-6 h-6 text-blue-400" />
+            </div>
+            <div>
+              <p className="text-white/60 text-sm">Średnio dziennie</p>
+              <p className="text-2xl font-bold text-white">{metrics.length > 0 ? Math.round(totalViews / metrics.length) : 0}</p>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4">Ostatnie 30 dni</h3>
+        {metrics.length === 0 ? (
+          <p className="text-white/60 text-center py-8">Brak danych. Statystyki pojawią się po pierwszych odwiedzinach.</p>
         ) : (
-          <div>
-            <h2 className="font-serif text-2xl text-white mb-6">
-              Wycieczki ({tours.length})
-            </h2>
-
-            {isLoading ? (
-              <div className="text-center py-12">
-                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="space-y-2">
+            {metrics.slice(0, 10).map((m) => (
+              <div key={m.id} className="flex items-center justify-between py-2 border-b border-white/10">
+                <span className="text-white/70">{m.visitDate}</span>
+                <div className="flex gap-6">
+                  <span className="text-white">{m.pageViews} odsłon</span>
+                  <span className="text-white/60">{m.uniqueVisitors} unikalnych</span>
+                </div>
               </div>
-            ) : tours.length === 0 ? (
-              <Card className="p-12 bg-white/10 backdrop-blur-lg border-white/20 text-center">
-                <ImageIcon className="w-16 h-16 text-white/30 mx-auto mb-4" />
-                <p className="text-white/60 mb-4">Brak wycieczek</p>
-                <Button
-                  onClick={() => setIsCreating(true)}
-                  data-testid="button-add-first-tour"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Dodaj pierwszą wycieczkę
-                </Button>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {tours.map((tour) => (
-                  <Card
-                    key={tour.id}
-                    className="overflow-hidden bg-white/10 backdrop-blur-lg border-white/20"
-                    data-testid={`card-tour-${tour.id}`}
-                  >
-                    <div className="aspect-video bg-white/5 relative">
-                      {tour.images && tour.images.length > 0 ? (
-                        <img
-                          src={tour.images[0]}
-                          alt={tour.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <ImageIcon className="w-12 h-12 text-white/20" />
-                        </div>
-                      )}
-                      {tour.onSale && (
-                        <span className="absolute top-2 left-2 px-2 py-1 bg-red-500 text-white text-xs rounded">
-                          Promocja
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-semibold text-white mb-1">{tour.title}</h3>
-                      <p className="text-white/60 text-sm line-clamp-2 mb-3">
-                        {tour.description}
-                      </p>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-primary font-bold">{tour.price}€</span>
-                          {Number(tour.originalPrice) > 0 && Number(tour.originalPrice) > Number(tour.price) && (
-                            <span className="text-white/40 line-through text-sm">
-                              {tour.originalPrice}€
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(tour)}
-                            className="text-white/70 hover:text-white"
-                            data-testid={`button-edit-tour-${tour.id}`}
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (confirm("Czy na pewno chcesz usunąć tę wycieczkę?")) {
-                                deleteTourMutation.mutate(tour.id);
-                              }
-                            }}
-                            className="text-red-400 hover:text-red-300"
-                            data-testid={`button-delete-tour-${tour.id}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         )}
-      </main>
+      </Card>
+    </div>
+  );
+}
+
+// Media Section Component
+function MediaSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [section, setSection] = useState("hero");
+  
+  const { data: allMedia = [] } = useQuery<HomepageMedia[]>({
+    queryKey: ["/api/admin/media"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/media", { headers: { Authorization: `Bearer ${token}` } });
+      return res.json();
+    },
+  });
+
+  const uploadMediaMutation = useMutation({
+    mutationFn: async ({ file, section }: { file: File; section: string }) => {
+      const formData = new FormData();
+      formData.append("image", file);
+      const uploadRes = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const { url } = await uploadRes.json();
+      
+      const mediaRes = await fetch("/api/admin/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ section, imageUrl: url, orderIndex: allMedia.filter(m => m.section === section).length }),
+      });
+      return mediaRes.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/media"] });
+      toast({ title: "Zdjęcie dodane" });
+    },
+    onError: () => toast({ title: "Błąd", variant: "destructive" }),
+  });
+
+  const deleteMediaMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/admin/media/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/media"] });
+      toast({ title: "Usunięto" });
+    },
+  });
+
+  const sections = [
+    { id: "hero", label: "Hero (główny baner)" },
+    { id: "about", label: "O nas" },
+    { id: "gallery", label: "Galeria" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        {sections.map((s) => (
+          <Button key={s.id} variant={section === s.id ? "default" : "outline"}
+            onClick={() => setSection(s.id)} className={section !== s.id ? "text-white border-white/30" : ""}>
+            {s.label}
+          </Button>
+        ))}
+      </div>
+
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4">{sections.find(s => s.id === section)?.label}</h3>
+        
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+          {allMedia.filter(m => m.section === section).map((media) => (
+            <div key={media.id} className="relative aspect-video rounded-lg overflow-hidden group">
+              <img src={media.imageUrl} alt="" className="w-full h-full object-cover" />
+              <button onClick={() => deleteMediaMutation.mutate(media.id)}
+                className="absolute top-2 right-2 p-1.5 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                <Trash2 className="w-4 h-4 text-white" />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <label className="flex items-center justify-center gap-2 p-8 border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:border-primary/50">
+          <Upload className="w-6 h-6 text-white/60" />
+          <span className="text-white/60">Dodaj zdjęcie do sekcji</span>
+          <input type="file" accept="image/*" className="hidden"
+            onChange={(e) => e.target.files?.[0] && uploadMediaMutation.mutate({ file: e.target.files[0], section })} />
+        </label>
+      </Card>
+    </div>
+  );
+}
+
+// Content Section Component
+function ContentSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState("");
+  const [editValuePl, setEditValuePl] = useState("");
+
+  const { data: settings = [] } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/admin/settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/settings", { headers: { Authorization: `Bearer ${token}` } });
+      return res.json();
+    },
+  });
+
+  const updateSettingMutation = useMutation({
+    mutationFn: async ({ key, value, valuePl, namespace }: { key: string; value: string; valuePl: string; namespace: string }) => {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ key, value, valuePl, namespace }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      setEditKey(null);
+      toast({ title: "Zapisano" });
+    },
+  });
+
+  const contentItems = [
+    { key: "hero_title", label: "Tytuł Hero", namespace: "hero", icon: Globe },
+    { key: "hero_subtitle", label: "Podtytuł Hero", namespace: "hero", icon: Globe },
+    { key: "about_text", label: "Tekst O nas", namespace: "about", icon: Settings },
+    { key: "contact_phone", label: "Telefon", namespace: "contact", icon: Phone },
+    { key: "contact_email", label: "Email", namespace: "contact", icon: Mail },
+    { key: "footer_text", label: "Tekst stopki", namespace: "footer", icon: Settings },
+  ];
+
+  const startEdit = (key: string) => {
+    const existing = settings.find(s => s.key === key);
+    setEditKey(key);
+    setEditValue(existing?.value || "");
+    setEditValuePl(existing?.valuePl || "");
+  };
+
+  const saveEdit = (key: string, namespace: string) => {
+    updateSettingMutation.mutate({ key, value: editValue, valuePl: editValuePl, namespace });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4">Edycja treści strony</h3>
+        <div className="space-y-4">
+          {contentItems.map((item) => {
+            const setting = settings.find(s => s.key === item.key);
+            const isEditing = editKey === item.key;
+            
+            return (
+              <div key={item.key} className="p-4 rounded-lg bg-white/5 border border-white/10">
+                <div className="flex items-center gap-3 mb-2">
+                  <item.icon className="w-5 h-5 text-primary" />
+                  <span className="font-medium text-white">{item.label}</span>
+                </div>
+                
+                {isEditing ? (
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-white/60 text-xs">EN</Label>
+                      <Input value={editValue} onChange={(e) => setEditValue(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white" />
+                    </div>
+                    <div>
+                      <Label className="text-white/60 text-xs">PL</Label>
+                      <Input value={editValuePl} onChange={(e) => setEditValuePl(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={() => saveEdit(item.key, item.namespace)}>Zapisz</Button>
+                      <Button size="sm" variant="outline" onClick={() => setEditKey(null)} className="text-white border-white/30">Anuluj</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="text-white/60 text-sm">
+                      {setting?.value || <span className="italic">Nie ustawiono</span>}
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => startEdit(item.key)} className="text-white/70">
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
     </div>
   );
 }
