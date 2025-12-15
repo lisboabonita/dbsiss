@@ -136,7 +136,7 @@ export default function Tours() {
                   </div>
                   <div className="flex items-center gap-2">
                     <p className="text-white text-lg font-bold">{selectedTour.price}€</p>
-                    {selectedTour.originalPrice && Number(selectedTour.originalPrice) > Number(selectedTour.price) && (
+                    {Number(selectedTour.originalPrice) > 0 && Number(selectedTour.originalPrice) > Number(selectedTour.price) && (
                       <p className="text-white/40 line-through">{selectedTour.originalPrice}€</p>
                     )}
                   </div>
@@ -217,7 +217,7 @@ export default function Tours() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="text-primary font-bold">{tour.price}€</span>
-                            {tour.originalPrice && Number(tour.originalPrice) > Number(tour.price) && (
+                            {Number(tour.originalPrice) > 0 && Number(tour.originalPrice) > Number(tour.price) && (
                               <span className="text-white/40 line-through text-sm">{tour.originalPrice}€</span>
                             )}
                           </div>

@@ -556,7 +556,7 @@ export default function Admin() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <span className="text-primary font-bold">{tour.price}€</span>
-                          {tour.originalPrice && Number(tour.originalPrice) > Number(tour.price) && (
+                          {Number(tour.originalPrice) > 0 && Number(tour.originalPrice) > Number(tour.price) && (
                             <span className="text-white/40 line-through text-sm">
                               {tour.originalPrice}€
                             </span>
