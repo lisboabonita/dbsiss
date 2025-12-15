@@ -1,26 +1,22 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus, Clock, Euro, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-
-interface TourPlaceholder {
-  id: number;
-  name: string;
-}
+import type { Tour } from "@shared/schema";
 
 export default function Tours() {
-  const { t } = useLanguage();
-  const [selectedTour, setSelectedTour] = useState<TourPlaceholder | null>(null);
+  const { t, language } = useLanguage();
+  const [selectedTour, setSelectedTour] = useState<Tour | null>(null);
 
-  const tourPlaceholders: TourPlaceholder[] = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    name: `Wycieczka #${i + 1}`,
-  }));
+  const { data: tours = [], isLoading } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
 
-  const handleTourClick = (tour: TourPlaceholder) => {
+  const handleTourClick = (tour: Tour) => {
     setSelectedTour(tour);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -29,16 +25,22 @@ export default function Tours() {
     setSelectedTour(null);
   };
 
+  const getTitle = (tour: Tour) => {
+    return language === 'pl' && tour.titlePl ? tour.titlePl : tour.title;
+  };
+
+  const getDescription = (tour: Tour) => {
+    return language === 'pl' && tour.descriptionPl ? tour.descriptionPl : tour.description;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-black via-slate-900 to-black">
       <Navigation />
       
-      {/* Hero Section */}
       <section className="relative pt-32 pb-16 px-4 sm:px-6">
         <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
         
         <div className="relative z-10 max-w-6xl mx-auto">
-          {/* Header */}
           <div className="flex items-center gap-4 mb-12">
             {selectedTour ? (
               <>
@@ -50,9 +52,11 @@ export default function Tours() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <div>
-                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">Szczegóły wycieczki</p>
+                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">
+                    {language === 'pl' ? 'Szczegóły wycieczki' : 'Tour Details'}
+                  </p>
                   <h1 className="font-serif text-3xl sm:text-4xl text-white" data-testid="text-tour-detail-title">
-                    {selectedTour.name}
+                    {getTitle(selectedTour)}
                   </h1>
                 </div>
               </>
@@ -67,7 +71,9 @@ export default function Tours() {
                   </button>
                 </Link>
                 <div>
-                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">Odkryj nasze</p>
+                  <p className="text-primary/80 text-xs uppercase tracking-wider mb-1">
+                    {language === 'pl' ? 'Odkryj nasze' : 'Discover our'}
+                  </p>
                   <h1 className="font-serif text-3xl sm:text-4xl text-white" data-testid="text-tours-title">
                     {t.tours.title}
                   </h1>
@@ -76,100 +82,160 @@ export default function Tours() {
             )}
           </div>
 
-          {/* Tour Detail View */}
           {selectedTour ? (
             <div className="max-w-3xl mx-auto space-y-8">
-              {/* Main Image Placeholder */}
-              <div className="overflow-hidden rounded-2xl bg-white/95 aspect-video flex flex-col items-center justify-center border-2 border-dashed border-gray-300">
-                <div className="p-6 rounded-full bg-gray-100 mb-4">
-                  <ImagePlus className="w-12 h-12 text-gray-400" />
-                </div>
-                <div className="flex gap-2 mb-3">
-                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
-                </div>
-                <p className="text-gray-400">Zdjęcie główne</p>
+              <div className="overflow-hidden rounded-2xl aspect-video bg-white/5">
+                {selectedTour.images && selectedTour.images.length > 0 ? (
+                  <img 
+                    src={selectedTour.images[0]} 
+                    alt={getTitle(selectedTour)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-white/95 border-2 border-dashed border-gray-300">
+                    <div className="p-6 rounded-full bg-gray-100 mb-4">
+                      <ImagePlus className="w-12 h-12 text-gray-400" />
+                    </div>
+                    <p className="text-gray-400">
+                      {language === 'pl' ? 'Zdjęcie główne' : 'Main image'}
+                    </p>
+                  </div>
+                )}
               </div>
 
-              {/* Info Cards */}
+              {selectedTour.images && selectedTour.images.length > 1 && (
+                <div className="grid grid-cols-4 gap-2">
+                  {selectedTour.images.slice(1).map((img, index) => (
+                    <div key={index} className="aspect-video rounded-lg overflow-hidden">
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                   <div className="flex items-center gap-2 mb-3">
                     <Clock className="w-5 h-5 text-primary" />
-                    <p className="text-white/70 text-sm uppercase tracking-wider">Czas trwania</p>
+                    <p className="text-white/70 text-sm uppercase tracking-wider">
+                      {language === 'pl' ? 'Czas trwania' : 'Duration'}
+                    </p>
                   </div>
-                  <div className="flex gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                  </div>
+                  <p className="text-white text-lg">
+                    {selectedTour.duration || (language === 'pl' ? 'Do ustalenia' : 'To be confirmed')}
+                  </p>
                 </div>
                 <div className="p-5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                   <div className="flex items-center gap-2 mb-3">
                     <Euro className="w-5 h-5 text-primary" />
-                    <p className="text-white/70 text-sm uppercase tracking-wider">Cena</p>
+                    <p className="text-white/70 text-sm uppercase tracking-wider">
+                      {language === 'pl' ? 'Cena' : 'Price'}
+                    </p>
                   </div>
-                  <div className="flex gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
-                    <span className="w-2 h-2 rounded-full bg-white/30"></span>
+                  <div className="flex items-center gap-2">
+                    <p className="text-white text-lg font-bold">{selectedTour.price}€</p>
+                    {selectedTour.originalPrice && selectedTour.originalPrice > selectedTour.price && (
+                      <p className="text-white/40 line-through">{selectedTour.originalPrice}€</p>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Description */}
               <div className="p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                 <div className="flex items-center gap-2 mb-4">
                   <MapPin className="w-5 h-5 text-primary" />
-                  <p className="text-white/70 text-sm uppercase tracking-wider">Opis wycieczki</p>
+                  <p className="text-white/70 text-sm uppercase tracking-wider">
+                    {language === 'pl' ? 'Opis wycieczki' : 'Tour Description'}
+                  </p>
                 </div>
-                <div className="space-y-3">
-                  <div className="h-4 bg-white/20 rounded-full w-full"></div>
-                  <div className="h-4 bg-white/20 rounded-full w-4/5"></div>
-                  <div className="h-4 bg-white/20 rounded-full w-3/5"></div>
-                  <div className="h-4 bg-white/20 rounded-full w-4/5"></div>
-                  <div className="h-4 bg-white/20 rounded-full w-2/5"></div>
-                </div>
+                <p className="text-white/90 leading-relaxed">
+                  {getDescription(selectedTour)}
+                </p>
               </div>
 
-              {/* Book Button */}
               <Button 
                 size="lg" 
                 className="w-full py-6 text-lg"
-                onClick={() => window.open(`mailto:lisboabonitatours@gmail.com?subject=Zapytanie: ${selectedTour.name}`, '_blank')}
+                onClick={() => window.open(`mailto:lisboabonitatours@gmail.com?subject=${language === 'pl' ? 'Zapytanie' : 'Inquiry'}: ${getTitle(selectedTour)}`, '_blank')}
                 data-testid="button-book-tour-detail"
               >
                 {t.tours.bookNow}
               </Button>
             </div>
           ) : (
-            /* Tours Grid */
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {tourPlaceholders.map((tour) => (
-                <button
-                  key={tour.id}
-                  onClick={() => handleTourClick(tour)}
-                  className="group overflow-hidden rounded-xl bg-white/95 aspect-[4/3] flex flex-col items-center justify-center border-2 border-dashed border-gray-300 hover:border-primary/50 hover:bg-white transition-all duration-300"
-                  data-testid={`tour-placeholder-${tour.id}`}
-                >
-                  <div className="p-3 rounded-full bg-gray-100 group-hover:bg-primary/10 transition-all duration-300 mb-3">
-                    <ImagePlus className="w-8 h-8 text-gray-400 group-hover:text-primary transition-colors" />
-                  </div>
-                  <div className="flex gap-2 mb-2">
-                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
-                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
-                    <span className="w-2 h-2 rounded-full bg-gray-300 group-hover:bg-primary/50 transition-colors"></span>
-                  </div>
-                  <p className="text-gray-500 text-sm group-hover:text-gray-700 transition-colors">{tour.name}</p>
-                </button>
-              ))}
-            </div>
+            <>
+              {isLoading ? (
+                <div className="text-center py-12">
+                  <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+                </div>
+              ) : tours.length === 0 ? (
+                <div className="text-center py-12">
+                  <ImagePlus className="w-16 h-16 text-white/30 mx-auto mb-4" />
+                  <p className="text-white/60">
+                    {language === 'pl' ? 'Wkrótce dodamy nasze wycieczki!' : 'Tours coming soon!'}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {tours.map((tour) => (
+                    <button
+                      key={tour.id}
+                      onClick={() => handleTourClick(tour)}
+                      className="group overflow-hidden rounded-xl bg-white/10 backdrop-blur-sm border border-white/10 hover:border-primary/50 transition-all duration-300 text-left"
+                      data-testid={`tour-card-${tour.id}`}
+                    >
+                      <div className="aspect-video relative overflow-hidden">
+                        {tour.images && tour.images.length > 0 ? (
+                          <img 
+                            src={tour.images[0]} 
+                            alt={getTitle(tour)}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-white/95 flex flex-col items-center justify-center border-b-2 border-dashed border-gray-300">
+                            <ImagePlus className="w-10 h-10 text-gray-400 mb-2" />
+                            <span className="text-gray-400 text-sm">
+                              {language === 'pl' ? 'Zdjęcie wkrótce' : 'Photo coming'}
+                            </span>
+                          </div>
+                        )}
+                        {tour.onSale && (
+                          <span className="absolute top-2 left-2 px-2 py-1 bg-red-500 text-white text-xs rounded">
+                            {language === 'pl' ? 'Promocja' : 'Sale'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <h3 className="font-semibold text-white mb-2 group-hover:text-primary transition-colors">
+                          {getTitle(tour)}
+                        </h3>
+                        <p className="text-white/60 text-sm line-clamp-2 mb-3">
+                          {getDescription(tour)}
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="text-primary font-bold">{tour.price}€</span>
+                            {tour.originalPrice && tour.originalPrice > tour.price && (
+                              <span className="text-white/40 line-through text-sm">{tour.originalPrice}€</span>
+                            )}
+                          </div>
+                          {tour.duration && (
+                            <span className="text-white/40 text-sm flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {tour.duration}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      {/* Footer */}
       <section className="relative">
         <Footer />
       </section>

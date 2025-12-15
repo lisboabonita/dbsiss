@@ -51,6 +51,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const tours = await storage.getAllTours();
       res.json(tours);
     } catch (error) {
+      console.error("Error fetching tours:", error);
       res.status(500).json({ error: "Failed to fetch tours" });
     }
   });
@@ -89,12 +90,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/admin/tours/:id", adminAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const tour = await storage.updateTour(id, req.body);
+      const partialSchema = insertTourSchema.partial();
+      const validatedData = partialSchema.parse(req.body);
+      const tour = await storage.updateTour(id, validatedData);
       if (!tour) {
         return res.status(404).json({ error: "Tour not found" });
       }
       res.json(tour);
     } catch (error) {
+      console.error("Error updating tour:", error);
       res.status(400).json({ error: "Failed to update tour" });
     }
   });

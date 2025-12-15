@@ -17,6 +17,7 @@ export const translations = {
     tours: {
       title: "Nasze wyjątkowe doświadczenia",
       viewDetails: "Szczegóły",
+      viewAll: "Zobacz wszystkie",
       sale: "PROMOCJA",
       perPerson: "za osobę",
       bookNow: "Zarezerwuj",
@@ -65,6 +66,7 @@ export const translations = {
     tours: {
       title: "Our Signature Experiences",
       viewDetails: "View Details",
+      viewAll: "View All Tours",
       sale: "SALE",
       perPerson: "per person",
       bookNow: "Book Now",
