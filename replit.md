@@ -1,87 +1,97 @@
-# Deluxe Tours - Premium Tour Operator Website
+# Lisboa Bonita Tours - Premium Tour Operator Website
 
 ## Overview
-A beautiful, premium landing page for a luxury tour operator business based in Portugal. The site showcases various tour categories (Van Tours, Walking Tours, Private Tours) with an elegant, high-end design inspired by deluxetours.pt.
+A beautiful, premium bilingual (Polish/English) landing page for a luxury tour operator business based in Portugal. The site showcases various tour categories with an elegant dark gradient theme and includes a comprehensive admin panel.
 
 ## Current State
-- **Status**: MVP Complete
+- **Status**: MVP Complete with Admin Panel
 - **Stack**: React + TypeScript frontend with Express.js backend
-- **Storage**: In-memory storage (no database needed for landing page)
-- **Design**: Premium travel website with luxury positioning
+- **Storage**: PostgreSQL database (Neon-backed) with Drizzle ORM
+- **Design**: Premium travel website with dark gradient theme
 
-## Recent Changes (October 31, 2025)
-- Created complete frontend design with premium components
-- Implemented hero section with glass-morphism overlay
-- Built tour cards with ratings, pricing, and sale badges
-- Added category sections with hover effects
-- Created testimonials section with client reviews
-- Implemented navigation with mobile menu and theme toggle
-- Added footer with newsletter signup
-- Connected frontend to backend API
-- Set up API routes for tours, testimonials, and category tours
+## Recent Changes (December 15, 2025)
+- Rebuilt admin panel with left sidebar navigation
+- Added admin sections: Tours, Analytics, Homepage Media, Site Content
+- Created database tables: site_settings, homepage_media, visit_metrics
+- Implemented visit tracking for analytics
+- Added CRUD operations for settings, media, and tours
+- Bilingual support (Polish/English) for tours and site content
 
 ## Project Architecture
 
 ### Frontend (`client/src/`)
 - **Pages**:
-  - `Home.tsx` - Main landing page with all sections
+  - `Home.tsx` - Main landing page with tour showcase
+  - `Tours.tsx` - Full tour listing page
+  - `Admin.tsx` - Admin panel with sidebar navigation
   - `not-found.tsx` - 404 page
 
 - **Components**:
-  - `Navigation.tsx` - Sticky header with mobile menu and theme toggle
+  - `Navigation.tsx` - Sticky header with mobile menu and language toggle
   - `HeroSection.tsx` - Full-screen hero with CTA buttons
-  - `TourCard.tsx` - Reusable tour card with image, price, rating
-  - `CategorySection.tsx` - Grid layout for tour categories
-  - `TestimonialCard.tsx` - Client testimonial cards
   - `AboutSection.tsx` - Company mission and stats
-  - `Footer.tsx` - Footer with links, contact, newsletter
+  - `Footer.tsx` - Footer with links, contact info
 
 ### Backend (`server/`)
 - **API Routes** (`routes.ts`):
   - `GET /api/tours` - Get all tours
-  - `GET /api/tours/category/:category` - Get tours by category
   - `GET /api/tours/:id` - Get single tour
-  - `GET /api/testimonials` - Get all testimonials
-  - `GET /api/category-tours/:category` - Get category tours
-  - `GET /api/images/:type` - Serve tour images
+  - `POST /api/admin/tours` - Create tour (auth required)
+  - `PATCH /api/admin/tours/:id` - Update tour (auth required)
+  - `DELETE /api/admin/tours/:id` - Delete tour (auth required)
+  - `POST /api/admin/upload` - Upload images
+  - `GET /api/settings` - Get site settings
+  - `POST /api/admin/settings` - Update settings (auth required)
+  - `GET /api/media` - Get homepage media
+  - `POST /api/admin/media` - Add media (auth required)
+  - `GET /api/admin/analytics` - Get visit metrics (auth required)
+  - `POST /api/track` - Track page visit
 
 - **Storage** (`storage.ts`):
-  - In-memory data storage for tours, testimonials, category tours
-  - No database required (static content)
+  - DatabaseStorage class with PostgreSQL
+  - CRUD operations for tours, settings, media, analytics
 
 ### Shared (`shared/`)
 - **Schema** (`schema.ts`):
-  - `Tour` - Tour data type with pricing, ratings, images
-  - `Testimonial` - Client testimonial type
-  - `CategoryTour` - Simplified tour type for category grids
+  - `tours` - Tour data with bilingual fields
+  - `site_settings` - Key/value pairs for site content
+  - `homepage_media` - Image management for homepage sections
+  - `visit_metrics` - Daily visit tracking
+  - `admin_users` - Admin authentication
+
+## Admin Panel
+- **URL**: /admin
+- **Password**: lisboa2024 (configurable via ADMIN_PASSWORD env var)
+- **Sections**:
+  - Tours (Wycieczki) - Manage tour listings
+  - Analytics (Statystyki) - View visit statistics
+  - Media (Zdjęcia) - Manage homepage images
+  - Content (Treści) - Edit site text content
 
 ## Design System
-- **Colors**: Blue primary (#215BCC), neutral grays, premium feel
+- **Colors**: Blue primary (#215BCC), dark gradient backgrounds
 - **Typography**: 
   - Headings: 'Playfair Display' (serif) for luxury
   - Body: 'Inter' (sans-serif) for readability
 - **Components**: Shadcn UI with custom styling
-- **Interactions**: Hover elevations, smooth transitions
-- **Dark Mode**: Full support with theme toggle
+- **Theme**: Dark mode with glass-morphism effects
 
 ## Key Features
-1. **Hero Section**: Full-screen with background image and glass-morphism card
-2. **Tour Showcase**: Grid of tour cards with images, prices, ratings, sale badges
-3. **Category Sections**: Van Tours, Walking Tours with image grids
-4. **Testimonials**: Client reviews with star ratings
-5. **About Section**: Company mission with trust indicators
-6. **Responsive Design**: Mobile-first, works on all screen sizes
-7. **Theme Toggle**: Light/dark mode support
-8. **Smooth Navigation**: Scroll-to-section functionality
+1. **Bilingual Support**: Polish and English with toggle
+2. **Tour Management**: Full CRUD in admin panel
+3. **Image Upload**: Drag-and-drop image management
+4. **Visit Analytics**: Track daily page views
+5. **Content Editing**: Editable site text from admin
+6. **Responsive Design**: Mobile-first approach
 
 ## User Preferences
-- Language: Polish (interface can be in Polish or English)
-- Design: Premium, luxury aesthetic inspired by deluxetours.pt
-- Focus: Landing page for tour operator business
+- Language: Polish primary, English secondary
+- Design: Premium, luxury aesthetic
+- Contact: +351 929361734, lisboabonitatours@gmail.com
 
 ## Development Notes
-- All tour data is stored in-memory (no database needed)
-- Images are generated AI images stored in `attached_assets/generated_images/`
-- Mock data comments marked with `//todo: remove mock functionality`
+- Database uses snake_case (original_price) mapped to camelCase (originalPrice)
+- Visit tracking fires on Home page load
+- Images stored in attached_assets/uploads/
 - Uses TanStack Query for data fetching
 - Workflow "Start application" runs `npm run dev`
