@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import Navigation from "@/components/Navigation";
@@ -11,6 +12,10 @@ import type { Tour } from "@shared/schema";
 
 export default function Home() {
   const { t, language } = useLanguage();
+
+  useEffect(() => {
+    fetch("/api/track", { method: "POST" }).catch(() => {});
+  }, []);
 
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],
