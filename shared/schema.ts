@@ -1,6 +1,30 @@
-import { pgTable, text, integer, boolean, serial, real } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean, serial, real, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  valuePl: text("value_pl"),
+  namespace: text("namespace").notNull().default("general"),
+});
+
+export const homepageMedia = pgTable("homepage_media", {
+  id: serial("id").primaryKey(),
+  section: text("section").notNull(),
+  imageUrl: text("image_url").notNull(),
+  altText: text("alt_text"),
+  altTextPl: text("alt_text_pl"),
+  orderIndex: integer("order_index").notNull().default(0),
+});
+
+export const visitMetrics = pgTable("visit_metrics", {
+  id: serial("id").primaryKey(),
+  visitDate: date("visit_date").notNull(),
+  pageViews: integer("page_views").notNull().default(0),
+  uniqueVisitors: integer("unique_visitors").notNull().default(0),
+});
 
 export const tours = pgTable("tours", {
   id: serial("id").primaryKey(),
@@ -26,8 +50,17 @@ export const adminUsers = pgTable("admin_users", {
 
 export const insertTourSchema = createInsertSchema(tours).omit({ id: true });
 export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true });
+export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ id: true });
+export const insertHomepageMediaSchema = createInsertSchema(homepageMedia).omit({ id: true });
+export const insertVisitMetricSchema = createInsertSchema(visitMetrics).omit({ id: true });
 
 export type Tour = typeof tours.$inferSelect;
 export type InsertTour = z.infer<typeof insertTourSchema>;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+export type SiteSetting = typeof siteSettings.$inferSelect;
+export type InsertSiteSetting = z.infer<typeof insertSiteSettingSchema>;
+export type HomepageMedia = typeof homepageMedia.$inferSelect;
+export type InsertHomepageMedia = z.infer<typeof insertHomepageMediaSchema>;
+export type VisitMetric = typeof visitMetrics.$inferSelect;
+export type InsertVisitMetric = z.infer<typeof insertVisitMetricSchema>;
