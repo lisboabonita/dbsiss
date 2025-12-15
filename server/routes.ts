@@ -1,13 +1,51 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import express from "express";
+import { insertTourSchema } from "@shared/schema";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => {
+      const uploadDir = "attached_assets/uploads";
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: (_req, file, cb) => {
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    },
+  }),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    if (extname && mimetype) {
+      return cb(null, true);
+    }
+    cb(new Error("Only image files are allowed"));
+  },
+});
+
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "lisboa2024";
+
+const adminAuth = (req: Request, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || authHeader !== `Bearer ${ADMIN_PASSWORD}`) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Serve static assets
   app.use("/attached_assets", express.static("attached_assets"));
 
-  // Get all tours
   app.get("/api/tours", async (_req, res) => {
     try {
       const tours = await storage.getAllTours();
@@ -17,20 +55,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get tours by category
-  app.get("/api/tours/category/:category", async (req, res) => {
-    try {
-      const tours = await storage.getToursByCategory(req.params.category);
-      res.json(tours);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch tours by category" });
-    }
-  });
-
-  // Get single tour
   app.get("/api/tours/:id", async (req, res) => {
     try {
-      const tour = await storage.getTour(req.params.id);
+      const tour = await storage.getTour(parseInt(req.params.id));
       if (!tour) {
         return res.status(404).json({ error: "Tour not found" });
       }
@@ -40,28 +67,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all testimonials
-  app.get("/api/testimonials", async (_req, res) => {
-    try {
-      const testimonials = await storage.getAllTestimonials();
-      res.json(testimonials);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch testimonials" });
+  app.post("/api/admin/login", (req, res) => {
+    const { password } = req.body;
+    if (password === ADMIN_PASSWORD) {
+      res.json({ success: true, token: ADMIN_PASSWORD });
+    } else {
+      res.status(401).json({ error: "Invalid password" });
     }
   });
 
-  // Get category tours
-  app.get("/api/category-tours/:category", async (req, res) => {
+  app.post("/api/admin/tours", adminAuth, async (req, res) => {
     try {
-      const categoryTours = await storage.getCategoryTours(req.params.category);
-      res.json(categoryTours);
+      const validatedData = insertTourSchema.parse(req.body);
+      const tour = await storage.createTour(validatedData);
+      res.status(201).json(tour);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch category tours" });
+      res.status(400).json({ error: "Invalid tour data" });
     }
   });
 
+  app.patch("/api/admin/tours/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const tour = await storage.updateTour(id, req.body);
+      if (!tour) {
+        return res.status(404).json({ error: "Tour not found" });
+      }
+      res.json(tour);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update tour" });
+    }
+  });
+
+  app.delete("/api/admin/tours/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteTour(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Tour not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete tour" });
+    }
+  });
+
+  app.post("/api/admin/upload", adminAuth, upload.single("image"), (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+    const imageUrl = `/attached_assets/uploads/${req.file.filename}`;
+    res.json({ url: imageUrl });
+  });
+
+  app.delete("/api/admin/images", adminAuth, (req, res) => {
+    try {
+      const { url } = req.body;
+      if (url && url.startsWith("/attached_assets/uploads/")) {
+        const filePath = url.substring(1);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete image" });
+    }
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }

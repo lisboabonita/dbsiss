@@ -1,114 +1,51 @@
-import { type Tour, type Testimonial, type CategoryTour } from "@shared/schema";
+import { db } from "./db";
+import { tours, adminUsers, type Tour, type InsertTour, type AdminUser, type InsertAdminUser } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getAllTours(): Promise<Tour[]>;
-  getToursByCategory(category: string): Promise<Tour[]>;
-  getTour(id: string): Promise<Tour | undefined>;
-  getAllTestimonials(): Promise<Testimonial[]>;
-  getCategoryTours(category: string): Promise<CategoryTour[]>;
+  getTour(id: number): Promise<Tour | undefined>;
+  createTour(tour: InsertTour): Promise<Tour>;
+  updateTour(id: number, tour: Partial<InsertTour>): Promise<Tour | undefined>;
+  deleteTour(id: number): Promise<boolean>;
+  getAdminByUsername(username: string): Promise<AdminUser | undefined>;
+  createAdmin(admin: InsertAdminUser): Promise<AdminUser>;
 }
 
-export class MemStorage implements IStorage {
-  private tours: Tour[];
-  private testimonials: Testimonial[];
-  private categoryTours: Map<string, CategoryTour[]>;
-
-  constructor() {
-    this.tours = [
-      {
-        id: "private-tour",
-        title: "Private Tour",
-        category: "Private Tours",
-        price: 450,
-        rating: 5,
-        image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png",
-        description: "Design your perfect journey with our exclusive private tours. Customized itineraries tailored to your preferences.",
-      },
-      {
-        id: "sintra-tour",
-        title: "Royal Heritage Sintra",
-        category: "Van Tours",
-        price: 99,
-        originalPrice: 120,
-        rating: 5,
-        image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png",
-        description: "Explore the magical palaces and gardens of Sintra, a UNESCO World Heritage site filled with romantic architecture.",
-        onSale: true,
-      },
-      {
-        id: "fatima-tour",
-        title: "Fátima Tour",
-        category: "Van Tours",
-        price: 89,
-        originalPrice: 100,
-        rating: 4.67,
-        image: "/attached_assets/generated_images/Religious_site_tour_image_04bb01a5.png",
-        description: "Visit the sacred Sanctuary of Fátima, one of the world's most important Catholic pilgrimage sites.",
-        onSale: true,
-      },
-      {
-        id: "arrabida-tour",
-        title: "Arrábida Wine Tour",
-        category: "Van Tours",
-        price: 89,
-        originalPrice: 100,
-        rating: 5,
-        image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png",
-        description: "Discover the stunning Arrábida Natural Park with pristine beaches and award-winning wineries.",
-        onSale: true,
-      },
-    ];
-
-    this.testimonials = [
-      {
-        id: "1",
-        quote: "We did this fantastic walking tour of Lisbon today with Mauro and really enjoyed it. We went at a gentle pace but covered a lot of ground as he introduced us to the hidden elevators around the city. Very knowledgeable, friendly and funny guide",
-        author: "S. Crawford",
-        rating: 5,
-      },
-      {
-        id: "2",
-        quote: "We had an amazing experience in Lisbon! The itinerary was perfectly organized, showcasing the city's rich history, culture, and stunning views. A special shoutout to our guide, Mauro, who was absolutely fantastic. His knowledge, enthusiasm, and passion made the experience truly unforgettable.",
-        author: "Emily J.",
-        rating: 5,
-      },
-      {
-        id: "3",
-        quote: "Enjoyed a wonderful day exploring Sintra and Cascais with our guide Mauro! He is very knowledgeable and had great stories to share about the castle! We also stopped at two cute towns where he shared some great recommendations with us.",
-        author: "Rose Belford Grace",
-        rating: 5,
-      },
-    ];
-
-    this.categoryTours = new Map([
-      ["van-tours", [
-        { id: "arrabida-boat", title: "Arrábida Boat Tour", image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png" },
-        { id: "nazare", title: "Nazaré Tow & Thrill", image: "/attached_assets/generated_images/Coastal_nature_tour_image_1d704142.png" },
-        { id: "fishing-villages", title: "Fishing and Surf Villages", image: "/attached_assets/generated_images/Walking_tour_city_image_8b2a9d4a.png" },
-        { id: "sintra-heritage", title: "Royal Heritage Sintra", image: "/attached_assets/generated_images/Palace_tour_destination_image_233b7615.png" },
-      ]],
-    ]);
-  }
-
+export class DatabaseStorage implements IStorage {
   async getAllTours(): Promise<Tour[]> {
-    return this.tours;
+    return await db.select().from(tours);
   }
 
-  async getToursByCategory(category: string): Promise<Tour[]> {
-    return this.tours.filter(tour => tour.category === category);
+  async getTour(id: number): Promise<Tour | undefined> {
+    const result = await db.select().from(tours).where(eq(tours.id, id));
+    return result[0];
   }
 
-  async getTour(id: string): Promise<Tour | undefined> {
-    return this.tours.find(tour => tour.id === id);
+  async createTour(tour: InsertTour): Promise<Tour> {
+    const result = await db.insert(tours).values(tour).returning();
+    return result[0];
   }
 
-  async getAllTestimonials(): Promise<Testimonial[]> {
-    return this.testimonials;
+  async updateTour(id: number, tour: Partial<InsertTour>): Promise<Tour | undefined> {
+    const result = await db.update(tours).set(tour).where(eq(tours.id, id)).returning();
+    return result[0];
   }
 
-  async getCategoryTours(category: string): Promise<CategoryTour[]> {
-    return this.categoryTours.get(category) || [];
+  async deleteTour(id: number): Promise<boolean> {
+    const result = await db.delete(tours).where(eq(tours.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAdminByUsername(username: string): Promise<AdminUser | undefined> {
+    const result = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
+    return result[0];
+  }
+
+  async createAdmin(admin: InsertAdminUser): Promise<AdminUser> {
+    const result = await db.insert(adminUsers).values(admin).returning();
+    return result[0];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
