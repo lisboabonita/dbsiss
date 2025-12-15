@@ -284,8 +284,22 @@ export default function Admin() {
               variant="outline"
               size="sm"
               onClick={() => {
+                setEditingTour(null);
+                setFormData({
+                  title: "",
+                  titlePl: "",
+                  description: "",
+                  descriptionPl: "",
+                  price: 0,
+                  originalPrice: 0,
+                  duration: "",
+                  category: "Van Tours",
+                  images: [],
+                  rating: 5,
+                  onSale: false,
+                  featured: false,
+                });
                 setIsCreating(true);
-                resetForm();
               }}
               className="text-white border-white/30"
               data-testid="button-add-tour"
@@ -369,9 +383,10 @@ export default function Admin() {
                       </Label>
                       <Input
                         type="number"
-                        value={formData.price}
+                        value={formData.price || ""}
                         onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
                         className="bg-white/10 border-white/20 text-white"
+                        placeholder="0"
                         required
                         data-testid="input-tour-price"
                       />
@@ -380,9 +395,10 @@ export default function Admin() {
                       <Label className="text-white/80">Stara cena</Label>
                       <Input
                         type="number"
-                        value={formData.originalPrice}
+                        value={formData.originalPrice || ""}
                         onChange={(e) => setFormData({ ...formData, originalPrice: parseFloat(e.target.value) || 0 })}
                         className="bg-white/10 border-white/20 text-white"
+                        placeholder="0"
                         data-testid="input-tour-original-price"
                       />
                     </div>
