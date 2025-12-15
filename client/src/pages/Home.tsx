@@ -94,7 +94,7 @@ export default function Home() {
                           {tour.duration && (
                             <span className="text-white/50 text-sm flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              {tour.duration}
+                              {language === 'pl' ? `${tour.duration} godz.` : `${tour.duration}h`}
                             </span>
                           )}
                         </div>
@@ -106,7 +106,7 @@ export default function Home() {
                         </p>
                         <div className="flex items-center gap-2">
                           <span className="text-primary font-bold text-lg">{tour.price}€</span>
-                          {tour.originalPrice && tour.originalPrice > tour.price && (
+                          {tour.originalPrice && Number(tour.originalPrice) > Number(tour.price) && (
                             <span className="text-white/40 line-through">{tour.originalPrice}€</span>
                           )}
                         </div>

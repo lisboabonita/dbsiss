@@ -122,7 +122,9 @@ export default function Tours() {
                     </p>
                   </div>
                   <p className="text-white text-lg">
-                    {selectedTour.duration || (language === 'pl' ? 'Do ustalenia' : 'To be confirmed')}
+                    {selectedTour.duration 
+                      ? (language === 'pl' ? `${selectedTour.duration} godzin` : `${selectedTour.duration} hours`)
+                      : (language === 'pl' ? 'Do ustalenia' : 'To be confirmed')}
                   </p>
                 </div>
                 <div className="p-5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
@@ -134,7 +136,7 @@ export default function Tours() {
                   </div>
                   <div className="flex items-center gap-2">
                     <p className="text-white text-lg font-bold">{selectedTour.price}€</p>
-                    {selectedTour.originalPrice && selectedTour.originalPrice > selectedTour.price && (
+                    {selectedTour.originalPrice && Number(selectedTour.originalPrice) > Number(selectedTour.price) && (
                       <p className="text-white/40 line-through">{selectedTour.originalPrice}€</p>
                     )}
                   </div>
@@ -215,14 +217,14 @@ export default function Tours() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className="text-primary font-bold">{tour.price}€</span>
-                            {tour.originalPrice && tour.originalPrice > tour.price && (
+                            {tour.originalPrice && Number(tour.originalPrice) > Number(tour.price) && (
                               <span className="text-white/40 line-through text-sm">{tour.originalPrice}€</span>
                             )}
                           </div>
                           {tour.duration && (
                             <span className="text-white/40 text-sm flex items-center gap-1">
                               <Clock className="w-3 h-3" />
-                              {tour.duration}
+                              {language === 'pl' ? `${tour.duration} godz.` : `${tour.duration}h`}
                             </span>
                           )}
                         </div>
