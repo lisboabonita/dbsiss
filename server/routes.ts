@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import express from "express";
-import { insertTourSchema } from "@shared/schema";
+import { insertTourSchema, insertSiteSettingSchema, insertHomepageMediaSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -136,6 +136,125 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete image" });
+    }
+  });
+
+  // Site Settings routes
+  app.get("/api/settings", async (_req, res) => {
+    try {
+      const settings = await storage.getAllSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+
+  app.get("/api/admin/settings", adminAuth, async (_req, res) => {
+    try {
+      const settings = await storage.getAllSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settings" });
+    }
+  });
+
+  app.post("/api/admin/settings", adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertSiteSettingSchema.parse(req.body);
+      const setting = await storage.upsertSetting(validatedData);
+      res.json(setting);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid setting data" });
+    }
+  });
+
+  app.delete("/api/admin/settings/:key", adminAuth, async (req, res) => {
+    try {
+      const deleted = await storage.deleteSetting(req.params.key);
+      if (!deleted) {
+        return res.status(404).json({ error: "Setting not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete setting" });
+    }
+  });
+
+  // Homepage Media routes
+  app.get("/api/media", async (_req, res) => {
+    try {
+      const media = await storage.getAllHomepageMedia();
+      res.json(media);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch media" });
+    }
+  });
+
+  app.get("/api/admin/media", adminAuth, async (_req, res) => {
+    try {
+      const media = await storage.getAllHomepageMedia();
+      res.json(media);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch media" });
+    }
+  });
+
+  app.post("/api/admin/media", adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertHomepageMediaSchema.parse(req.body);
+      const media = await storage.createMedia(validatedData);
+      res.status(201).json(media);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid media data" });
+    }
+  });
+
+  app.patch("/api/admin/media/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const partialSchema = insertHomepageMediaSchema.partial();
+      const validatedData = partialSchema.parse(req.body);
+      const media = await storage.updateMedia(id, validatedData);
+      if (!media) {
+        return res.status(404).json({ error: "Media not found" });
+      }
+      res.json(media);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update media" });
+    }
+  });
+
+  app.delete("/api/admin/media/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteMedia(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Media not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete media" });
+    }
+  });
+
+  // Analytics routes
+  app.get("/api/admin/analytics", adminAuth, async (req, res) => {
+    try {
+      const days = parseInt(req.query.days as string) || 30;
+      const metrics = await storage.getVisitMetrics(days);
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch analytics" });
+    }
+  });
+
+  app.post("/api/track", async (_req, res) => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      await storage.trackVisit(today);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to track visit" });
     }
   });
 
