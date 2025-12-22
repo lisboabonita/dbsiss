@@ -58,11 +58,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/tours/:id", async (req, res) => {
     try {
-      const tour = await storage.getTour(parseInt(req.params.id));
+      const tourId = parseInt(req.params.id);
+      const tour = await storage.getTour(tourId);
       if (!tour) {
         return res.status(404).json({ error: "Tour not found" });
       }
-      res.json(tour);
+      const points = await storage.getTourPoints(tourId);
+      res.json({ ...tour, points });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch tour" });
     }
@@ -113,6 +115,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete tour" });
+    }
+  });
+
+  app.put("/api/admin/tours/:id/points", adminAuth, async (req, res) => {
+    try {
+      const tourId = parseInt(req.params.id);
+      const { points } = req.body;
+      if (!Array.isArray(points)) {
+        return res.status(400).json({ error: "Points must be an array" });
+      }
+      const savedPoints = await storage.setTourPoints(tourId, points);
+      res.json(savedPoints);
+    } catch (error) {
+      console.error("Error saving tour points:", error);
+      res.status(500).json({ error: "Failed to save tour points" });
     }
   });
 

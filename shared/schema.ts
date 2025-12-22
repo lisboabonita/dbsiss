@@ -53,11 +53,23 @@ export const adminUsers = pgTable("admin_users", {
   password: text("password").notNull(),
 });
 
+export const tourPoints = pgTable("tour_points", {
+  id: serial("id").primaryKey(),
+  tourId: integer("tour_id").notNull(),
+  name: text("name").notNull(),
+  namePl: text("name_pl"),
+  latitude: real("latitude").notNull(),
+  longitude: real("longitude").notNull(),
+  orderIndex: integer("order_index").notNull().default(0),
+  isMeetingPoint: boolean("is_meeting_point").default(false),
+});
+
 export const insertTourSchema = createInsertSchema(tours).omit({ id: true });
 export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true });
 export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ id: true });
 export const insertHomepageMediaSchema = createInsertSchema(homepageMedia).omit({ id: true });
 export const insertVisitMetricSchema = createInsertSchema(visitMetrics).omit({ id: true });
+export const insertTourPointSchema = createInsertSchema(tourPoints).omit({ id: true });
 
 export type Tour = typeof tours.$inferSelect;
 export type InsertTour = z.infer<typeof insertTourSchema>;
@@ -69,3 +81,5 @@ export type HomepageMedia = typeof homepageMedia.$inferSelect;
 export type InsertHomepageMedia = z.infer<typeof insertHomepageMediaSchema>;
 export type VisitMetric = typeof visitMetrics.$inferSelect;
 export type InsertVisitMetric = z.infer<typeof insertVisitMetricSchema>;
+export type TourPoint = typeof tourPoints.$inferSelect;
+export type InsertTourPoint = z.infer<typeof insertTourPointSchema>;

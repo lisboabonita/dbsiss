@@ -1,12 +1,13 @@
 import { db } from "./db";
 import { 
-  tours, adminUsers, siteSettings, homepageMedia, visitMetrics,
+  tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints,
   type Tour, type InsertTour, type AdminUser, type InsertAdminUser,
   type SiteSetting, type InsertSiteSetting,
   type HomepageMedia, type InsertHomepageMedia,
-  type VisitMetric, type InsertVisitMetric
+  type VisitMetric, type InsertVisitMetric,
+  type TourPoint, type InsertTourPoint
 } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, asc } from "drizzle-orm";
 
 export interface IStorage {
   getAllTours(): Promise<Tour[]>;
@@ -32,6 +33,9 @@ export interface IStorage {
   getVisitMetrics(days: number): Promise<VisitMetric[]>;
   getVisitMetricsByPage(pageType: string, tourId?: number): Promise<VisitMetric[]>;
   trackVisit(date: string, pageType: string, tourId?: number): Promise<void>;
+  
+  getTourPoints(tourId: number): Promise<TourPoint[]>;
+  setTourPoints(tourId: number, points: Omit<InsertTourPoint, 'tourId'>[]): Promise<TourPoint[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -162,6 +166,27 @@ export class DatabaseStorage implements IStorage {
         uniqueVisitors: 1
       });
     }
+  }
+
+  async getTourPoints(tourId: number): Promise<TourPoint[]> {
+    return await db.select().from(tourPoints)
+      .where(eq(tourPoints.tourId, tourId))
+      .orderBy(asc(tourPoints.orderIndex));
+  }
+
+  async setTourPoints(tourId: number, points: Omit<InsertTourPoint, 'tourId'>[]): Promise<TourPoint[]> {
+    await db.delete(tourPoints).where(eq(tourPoints.tourId, tourId));
+    
+    if (points.length === 0) return [];
+    
+    const pointsWithTourId = points.map((p, i) => ({
+      ...p,
+      tourId,
+      orderIndex: i,
+    }));
+    
+    const result = await db.insert(tourPoints).values(pointsWithTourId).returning();
+    return result;
   }
 }
 
