@@ -22,8 +22,9 @@ export default function Home() {
     queryKey: ["/api/tours"],
   });
 
-  const featuredTours = tours.filter(tour => tour.featured).slice(0, 3);
-  const displayTours = featuredTours.length > 0 ? featuredTours : tours.slice(0, 3);
+  const languageTours = tours.filter(tour => tour.primaryLanguage === language);
+  const featuredTours = languageTours.filter(tour => tour.featured).slice(0, 3);
+  const displayTours = featuredTours.length > 0 ? featuredTours : languageTours.slice(0, 3);
 
   const getTitle = (tour: Tour) => {
     return language === 'pl' && tour.titlePl ? tour.titlePl : tour.title;
