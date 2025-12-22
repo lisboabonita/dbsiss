@@ -606,22 +606,54 @@ function AnalyticsSection({ token }: { token: string }) {
       )}
 
       <Card className="p-6 bg-white/10 border-white/20">
-        <h3 className="text-lg font-semibold text-white mb-4">Ostatnie wpisy</h3>
+        <h3 className="text-lg font-semibold text-white mb-4">Statystyki miesięczne</h3>
         {metrics.length === 0 ? (
           <p className="text-white/60 text-center py-8">Brak danych. Statystyki pojawią się po pierwszych odwiedzinach.</p>
         ) : (
           <div className="space-y-2">
-            {metrics.slice(0, 15).map((m) => (
-              <div key={m.id} className="flex items-center justify-between py-2 border-b border-white/10">
-                <div className="flex items-center gap-3">
-                  <span className="text-white/70">{m.visitDate}</span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-white/60">
-                    {m.pageType === "tour" ? `Wycieczka #${m.tourId}` : "Strona główna"}
-                  </span>
-                </div>
-                <span className="text-white font-medium">{m.pageViews} odsłon</span>
-              </div>
-            ))}
+            {(() => {
+              const monthlyData = metrics.reduce((acc, m) => {
+                const month = m.visitDate?.substring(0, 7) || "unknown";
+                if (!acc[month]) {
+                  acc[month] = { home: 0, tours: 0 };
+                }
+                if (m.pageType === "tour") {
+                  acc[month].tours += m.pageViews || 0;
+                } else {
+                  acc[month].home += m.pageViews || 0;
+                }
+                return acc;
+              }, {} as Record<string, { home: number; tours: number }>);
+
+              const monthNames: Record<string, string> = {
+                "01": "Styczeń", "02": "Luty", "03": "Marzec", "04": "Kwiecień",
+                "05": "Maj", "06": "Czerwiec", "07": "Lipiec", "08": "Sierpień",
+                "09": "Wrzesień", "10": "Październik", "11": "Listopad", "12": "Grudzień"
+              };
+
+              return Object.entries(monthlyData)
+                .sort(([a], [b]) => b.localeCompare(a))
+                .map(([month, data]) => {
+                  const [year, monthNum] = month.split("-");
+                  const monthName = monthNames[monthNum] || monthNum;
+                  return (
+                    <div key={month} className="flex items-center justify-between py-3 border-b border-white/10">
+                      <span className="text-white font-medium">{monthName} {year}</span>
+                      <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-2">
+                          <Globe className="w-4 h-4 text-blue-400" />
+                          <span className="text-white">{data.home}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-green-400" />
+                          <span className="text-white">{data.tours}</span>
+                        </div>
+                        <span className="text-primary font-bold">{data.home + data.tours} łącznie</span>
+                      </div>
+                    </div>
+                  );
+                });
+            })()}
           </div>
         )}
       </Card>
