@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus, Clock, Euro, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
@@ -6,7 +6,73 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import type { Tour } from "@shared/schema";
+import type { Tour, TourPoint } from "@shared/schema";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+
+interface TourWithPoints extends Tour {
+  points?: TourPoint[];
+}
+
+function TourMap({ points, language }: { points: TourPoint[]; language: string }) {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+
+  useEffect(() => {
+    if (!mapRef.current || points.length === 0) return;
+
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.remove();
+    }
+
+    const map = L.map(mapRef.current);
+    mapInstanceRef.current = map;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const markers: L.Marker[] = [];
+    const meetingIcon = L.divIcon({
+      html: `<div style="background: #215BCC; color: white; padding: 6px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">📍 ${language === 'pl' ? 'Start' : 'Start'}</div>`,
+      className: 'custom-marker',
+      iconSize: [80, 30],
+      iconAnchor: [40, 30]
+    });
+
+    const stopIcon = (index: number) => L.divIcon({
+      html: `<div style="background: #f97316; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">${index}</div>`,
+      className: 'custom-marker',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    let stopIndex = 1;
+    points.forEach(point => {
+      const icon = point.isMeetingPoint ? meetingIcon : stopIcon(stopIndex++);
+      const marker = L.marker([point.latitude, point.longitude], { icon }).addTo(map);
+      const name = language === 'pl' && point.namePl ? point.namePl : point.name;
+      marker.bindPopup(`<strong>${point.isMeetingPoint ? (language === 'pl' ? 'Punkt spotkania' : 'Meeting point') : name}</strong><br/>${name}`);
+      markers.push(marker);
+    });
+
+    if (markers.length > 0) {
+      const group = L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.2));
+    }
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [points, language]);
+
+  if (points.length === 0) return null;
+
+  return <div ref={mapRef} className="w-full h-full rounded-lg" data-testid="map-tour-points" />;
+}
 
 function ImageGallery({ images, title }: { images: string[]; title: string }) {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -89,7 +155,7 @@ function ImageGallery({ images, title }: { images: string[]; title: string }) {
 
 export default function Tours() {
   const { t, language } = useLanguage();
-  const [selectedTour, setSelectedTour] = useState<Tour | null>(null);
+  const [selectedTour, setSelectedTour] = useState<TourWithPoints | null>(null);
 
   useEffect(() => {
     if (selectedTour) {
@@ -105,9 +171,16 @@ export default function Tours() {
     queryKey: ["/api/tours"],
   });
 
-  const handleTourClick = (tour: Tour) => {
-    setSelectedTour(tour);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleTourClick = async (tour: Tour) => {
+    try {
+      const res = await fetch(`/api/tours/${tour.id}`);
+      const tourWithPoints = await res.json();
+      setSelectedTour(tourWithPoints);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setSelectedTour(tour);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleBack = () => {
@@ -230,38 +303,52 @@ export default function Tours() {
                 </p>
               </div>
 
-              {selectedTour.latitude && selectedTour.longitude && (
+              {(selectedTour.points && selectedTour.points.length > 0) && (
                 <div className="p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
                   <div className="flex items-center gap-2 mb-4">
                     <MapPin className="w-5 h-5 text-primary" />
                     <p className="text-white/70 text-sm uppercase tracking-wider">
-                      {language === 'pl' ? 'Lokalizacja' : 'Location'}
+                      {language === 'pl' ? 'Trasa wycieczki' : 'Tour Route'}
                     </p>
-                    {selectedTour.locationName && (
-                      <span className="text-white/60 text-sm ml-2">- {selectedTour.locationName}</span>
-                    )}
+                    <span className="text-white/50 text-sm ml-2">
+                      ({selectedTour.points.length} {language === 'pl' ? 'punktów' : 'stops'})
+                    </span>
                   </div>
                   <div className="aspect-video rounded-lg overflow-hidden">
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      frameBorder="0"
-                      scrolling="no"
-                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedTour.longitude - 0.02},${selectedTour.latitude - 0.015},${selectedTour.longitude + 0.02},${selectedTour.latitude + 0.015}&layer=mapnik&marker=${selectedTour.latitude},${selectedTour.longitude}`}
-                      className="rounded-lg"
-                      data-testid="map-tour-location"
-                    />
+                    <TourMap points={selectedTour.points} language={language} />
                   </div>
-                  <a
-                    href={`https://www.google.com/maps?q=${selectedTour.latitude},${selectedTour.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 mt-3 text-primary hover:text-primary/80 transition-colors text-sm"
-                    data-testid="link-google-maps"
-                  >
-                    <MapPin className="w-4 h-4" />
-                    {language === 'pl' ? 'Otwórz w Google Maps' : 'Open in Google Maps'}
-                  </a>
+                  <div className="mt-4 space-y-2">
+                    {selectedTour.points.map((point, idx) => {
+                      const name = language === 'pl' && point.namePl ? point.namePl : point.name;
+                      return (
+                        <div key={point.id || idx} className="flex items-center gap-3 text-sm">
+                          {point.isMeetingPoint ? (
+                            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-white text-xs">📍</span>
+                          ) : (
+                            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-orange-500 text-white text-xs font-bold">
+                              {selectedTour.points!.filter((p, i) => i < idx && !p.isMeetingPoint).length + 1}
+                            </span>
+                          )}
+                          <span className="text-white/80">
+                            {point.isMeetingPoint ? (language === 'pl' ? 'Punkt spotkania: ' : 'Meeting point: ') : ''}
+                            {name}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {selectedTour.points[0] && (
+                    <a
+                      href={`https://www.google.com/maps?q=${selectedTour.points[0].latitude},${selectedTour.points[0].longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 mt-3 text-primary hover:text-primary/80 transition-colors text-sm"
+                      data-testid="link-google-maps"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      {language === 'pl' ? 'Otwórz w Google Maps' : 'Open in Google Maps'}
+                    </a>
+                  )}
                 </div>
               )}
 
