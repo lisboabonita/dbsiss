@@ -5,6 +5,7 @@ import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
+import WeatherWidget from "@/components/WeatherWidget";
 import { useLanguage } from "@/lib/LanguageContext";
 import { Star, Clock, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,8 +39,16 @@ export default function Home() {
       
       <HeroSection />
 
+      <div className="fixed bottom-4 right-4 z-40 w-72 hidden lg:block" data-testid="weather-widget-fixed">
+        <WeatherWidget />
+      </div>
+
       <section id="tours" className="py-12 sm:py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="lg:hidden mb-8">
+            <WeatherWidget />
+          </div>
+          
           <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-8 sm:mb-12 text-center text-white" data-testid="text-featured-heading">
             {t.tours.title}
           </h2>

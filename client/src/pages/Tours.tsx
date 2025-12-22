@@ -1,12 +1,91 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ImagePlus, Clock, Euro, MapPin } from "lucide-react";
+import { ArrowLeft, ImagePlus, Clock, Euro, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import type { Tour } from "@shared/schema";
+
+function ImageGallery({ images, title }: { images: string[]; title: string }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  if (!images || images.length === 0) return null;
+
+  const goToPrevious = () => {
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const goToNext = () => {
+    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+  };
+
+  return (
+    <div className="relative">
+      <div className="overflow-hidden rounded-2xl aspect-video bg-white/5">
+        <img 
+          src={images[currentIndex]} 
+          alt={`${title} - ${currentIndex + 1}`}
+          className="w-full h-full object-cover transition-opacity duration-300"
+        />
+      </div>
+      
+      {images.length > 1 && (
+        <>
+          <button
+            onClick={goToPrevious}
+            className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+            data-testid="button-gallery-prev"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+          <button
+            onClick={goToNext}
+            className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors"
+            data-testid="button-gallery-next"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+          
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+            {images.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentIndex(index)}
+                className={`w-2.5 h-2.5 rounded-full transition-colors ${
+                  index === currentIndex ? "bg-white" : "bg-white/40 hover:bg-white/60"
+                }`}
+                data-testid={`button-gallery-dot-${index}`}
+              />
+            ))}
+          </div>
+          
+          <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/50 text-white text-sm">
+            {currentIndex + 1} / {images.length}
+          </div>
+        </>
+      )}
+      
+      {images.length > 1 && (
+        <div className="grid grid-cols-5 gap-2 mt-3">
+          {images.map((img, index) => (
+            <button
+              key={index}
+              onClick={() => setCurrentIndex(index)}
+              className={`aspect-video rounded-lg overflow-hidden border-2 transition-colors ${
+                index === currentIndex ? "border-primary" : "border-transparent hover:border-white/30"
+              }`}
+              data-testid={`button-thumbnail-${index}`}
+            >
+              <img src={img} alt="" className="w-full h-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Tours() {
   const { t, language } = useLanguage();
@@ -94,14 +173,10 @@ export default function Tours() {
 
           {selectedTour ? (
             <div className="max-w-3xl mx-auto space-y-8">
-              <div className="overflow-hidden rounded-2xl aspect-video bg-white/5">
-                {selectedTour.images && selectedTour.images.length > 0 ? (
-                  <img 
-                    src={selectedTour.images[0]} 
-                    alt={getTitle(selectedTour)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
+              {selectedTour.images && selectedTour.images.length > 0 ? (
+                <ImageGallery images={selectedTour.images} title={getTitle(selectedTour)} />
+              ) : (
+                <div className="overflow-hidden rounded-2xl aspect-video bg-white/5">
                   <div className="w-full h-full flex flex-col items-center justify-center bg-white/95 border-2 border-dashed border-gray-300">
                     <div className="p-6 rounded-full bg-gray-100 mb-4">
                       <ImagePlus className="w-12 h-12 text-gray-400" />
@@ -110,16 +185,6 @@ export default function Tours() {
                       {language === 'pl' ? 'Zdjęcie główne' : 'Main image'}
                     </p>
                   </div>
-                )}
-              </div>
-
-              {selectedTour.images && selectedTour.images.length > 1 && (
-                <div className="grid grid-cols-4 gap-2">
-                  {selectedTour.images.slice(1).map((img, index) => (
-                    <div key={index} className="aspect-video rounded-lg overflow-hidden">
-                      <img src={img} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ))}
                 </div>
               )}
 
@@ -164,6 +229,41 @@ export default function Tours() {
                   {getDescription(selectedTour)}
                 </p>
               </div>
+
+              {selectedTour.latitude && selectedTour.longitude && (
+                <div className="p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+                  <div className="flex items-center gap-2 mb-4">
+                    <MapPin className="w-5 h-5 text-primary" />
+                    <p className="text-white/70 text-sm uppercase tracking-wider">
+                      {language === 'pl' ? 'Lokalizacja' : 'Location'}
+                    </p>
+                    {selectedTour.locationName && (
+                      <span className="text-white/60 text-sm ml-2">- {selectedTour.locationName}</span>
+                    )}
+                  </div>
+                  <div className="aspect-video rounded-lg overflow-hidden">
+                    <iframe
+                      width="100%"
+                      height="100%"
+                      frameBorder="0"
+                      scrolling="no"
+                      src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedTour.longitude - 0.02},${selectedTour.latitude - 0.015},${selectedTour.longitude + 0.02},${selectedTour.latitude + 0.015}&layer=mapnik&marker=${selectedTour.latitude},${selectedTour.longitude}`}
+                      className="rounded-lg"
+                      data-testid="map-tour-location"
+                    />
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps?q=${selectedTour.latitude},${selectedTour.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 mt-3 text-primary hover:text-primary/80 transition-colors text-sm"
+                    data-testid="link-google-maps"
+                  >
+                    <MapPin className="w-4 h-4" />
+                    {language === 'pl' ? 'Otwórz w Google Maps' : 'Open in Google Maps'}
+                  </a>
+                </div>
+              )}
 
               <Button 
                 size="lg" 

@@ -42,6 +42,9 @@ export const tours = pgTable("tours", {
   rating: real("rating").default(5),
   onSale: boolean("on_sale").default(false),
   featured: boolean("featured").default(false),
+  latitude: real("latitude"),
+  longitude: real("longitude"),
+  locationName: text("location_name"),
 });
 
 export const adminUsers = pgTable("admin_users", {

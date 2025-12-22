@@ -197,6 +197,9 @@ function ToursSection({ token }: { token: string }) {
     rating: 5,
     onSale: false,
     featured: false,
+    latitude: null as number | null,
+    longitude: null as number | null,
+    locationName: "",
   });
 
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
@@ -279,6 +282,7 @@ function ToursSection({ token }: { token: string }) {
       title: "", titlePl: "", description: "", descriptionPl: "",
       price: 0, originalPrice: 0, duration: "", category: "Van Tours",
       images: [], rating: 5, onSale: false, featured: false,
+      latitude: null, longitude: null, locationName: "",
     });
     setEditingTour(null);
     setIsCreating(false);
@@ -300,6 +304,9 @@ function ToursSection({ token }: { token: string }) {
       rating: tour.rating || 5,
       onSale: tour.onSale || false,
       featured: tour.featured || false,
+      latitude: tour.latitude || null,
+      longitude: tour.longitude || null,
+      locationName: tour.locationName || "",
     });
   };
 
@@ -385,6 +392,27 @@ function ToursSection({ token }: { token: string }) {
                 <Label className="text-white/80 flex items-center gap-2"><Clock className="w-4 h-4" /> Czas trwania (liczba godzin)</Label>
                 <Input value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
                   className="bg-white/10 border-white/20 text-white" placeholder="np. 8" data-testid="input-tour-duration" />
+              </div>
+
+              <div>
+                <Label className="text-white/80 flex items-center gap-2"><MapPin className="w-4 h-4" /> Lokalizacja</Label>
+                <Input value={formData.locationName} onChange={(e) => setFormData({ ...formData, locationName: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white" placeholder="np. Sintra, Lizbona" data-testid="input-tour-location" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-white/80 text-xs">Szerokość geo.</Label>
+                  <Input type="number" step="0.0001" value={formData.latitude || ""} placeholder="38.7167"
+                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value ? parseFloat(e.target.value) : null })}
+                    className="bg-white/10 border-white/20 text-white text-sm" data-testid="input-tour-lat" />
+                </div>
+                <div>
+                  <Label className="text-white/80 text-xs">Długość geo.</Label>
+                  <Input type="number" step="0.0001" value={formData.longitude || ""} placeholder="-9.1333"
+                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value ? parseFloat(e.target.value) : null })}
+                    className="bg-white/10 border-white/20 text-white text-sm" data-testid="input-tour-lng" />
+                </div>
               </div>
 
               <div className="flex items-center justify-between">
