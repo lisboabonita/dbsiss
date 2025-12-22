@@ -5,6 +5,8 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: Translations;
+  hasCompletedOnboarding: boolean;
+  setHasCompletedOnboarding: (completed: boolean) => void;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -18,14 +20,31 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return "en";
   });
 
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("hasCompletedOnboarding") === "true";
+    }
+    return false;
+  });
+
   useEffect(() => {
     localStorage.setItem("language", language);
   }, [language]);
 
+  useEffect(() => {
+    localStorage.setItem("hasCompletedOnboarding", hasCompletedOnboarding.toString());
+  }, [hasCompletedOnboarding]);
+
   const t = translations[language];
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ 
+      language, 
+      setLanguage, 
+      t, 
+      hasCompletedOnboarding, 
+      setHasCompletedOnboarding 
+    }}>
       {children}
     </LanguageContext.Provider>
   );

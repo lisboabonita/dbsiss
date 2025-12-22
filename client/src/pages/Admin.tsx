@@ -15,7 +15,8 @@ import {
   MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search,
   Calendar, ClipboardList, Users, Check, XCircle
 } from "lucide-react";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking, Country } from "@shared/schema";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface PhotonFeature {
@@ -305,6 +306,7 @@ function ToursSection({ token }: { token: string }) {
   const { toast } = useToast();
   const [editingTour, setEditingTour] = useState<Tour | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [selectedCountryId, setSelectedCountryId] = useState<number | null>(null);
   const [pointsOpen, setPointsOpen] = useState(true);
   const [points, setPoints] = useState<PointFormData[]>([
     { name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }
@@ -325,11 +327,29 @@ function ToursSection({ token }: { token: string }) {
     latitude: null as number | null,
     longitude: null as number | null,
     locationName: "",
+    countryId: null as number | null,
   });
 
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],
   });
+
+  const { data: countries = [] } = useQuery<Country[]>({
+    queryKey: ["/api/admin/countries"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/countries", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+  });
+
+  const toursByCountry = countries.reduce((acc, country) => {
+    acc[country.id] = tours.filter(t => t.countryId === country.id);
+    return acc;
+  }, {} as Record<number, Tour[]>);
+
+  const toursWithoutCountry = tours.filter(t => !t.countryId);
 
   const savePoints = async (tourId: number) => {
     const validPoints = points.filter(p => p.name && p.latitude && p.longitude);
@@ -429,15 +449,23 @@ function ToursSection({ token }: { token: string }) {
       price: 0, originalPrice: 0, duration: "", category: "Van Tours",
       images: [], rating: 5, onSale: false, featured: false,
       latitude: null, longitude: null, locationName: "",
+      countryId: selectedCountryId,
     });
     setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
     setEditingTour(null);
     setIsCreating(false);
   };
 
+  const startCreatingTour = (countryId: number | null) => {
+    setSelectedCountryId(countryId);
+    setFormData(prev => ({ ...prev, countryId }));
+    setIsCreating(true);
+  };
+
   const handleEdit = async (tour: Tour) => {
     setEditingTour(tour);
     setIsCreating(true);
+    setSelectedCountryId(tour.countryId || null);
     setFormData({
       title: tour.title,
       titlePl: tour.titlePl || "",
@@ -454,6 +482,7 @@ function ToursSection({ token }: { token: string }) {
       latitude: tour.latitude || null,
       longitude: tour.longitude || null,
       locationName: tour.locationName || "",
+      countryId: tour.countryId || null,
     });
     
     try {
@@ -557,6 +586,25 @@ function ToursSection({ token }: { token: string }) {
                 <Label className="text-white/80 flex items-center gap-2"><Clock className="w-4 h-4" /> Czas trwania (liczba godzin)</Label>
                 <Input value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
                   className="bg-white/10 border-white/20 text-white" placeholder="np. 8" data-testid="input-tour-duration" />
+              </div>
+
+              <div>
+                <Label className="text-white/80 flex items-center gap-2"><Globe className="w-4 h-4" /> Kraj</Label>
+                <Select
+                  value={formData.countryId?.toString() || ""}
+                  onValueChange={(v) => setFormData({ ...formData, countryId: v ? parseInt(v) : null })}
+                >
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white" data-testid="select-tour-country">
+                    <SelectValue placeholder="Wybierz kraj" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {countries.map((country) => (
+                      <SelectItem key={country.id} value={country.id.toString()}>
+                        {country.flagEmoji} {country.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -745,54 +793,110 @@ function ToursSection({ token }: { token: string }) {
     );
   }
 
+  const renderTourCard = (tour: Tour) => (
+    <Card key={tour.id} className="overflow-hidden bg-white/10 border-white/20" data-testid={`card-tour-${tour.id}`}>
+      <div className="aspect-video bg-white/5 relative">
+        {tour.images?.length > 0 ? (
+          <img src={tour.images[0]} alt={tour.title} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <ImageIcon className="w-12 h-12 text-white/20" />
+          </div>
+        )}
+        {tour.onSale && <span className="absolute top-2 left-2 px-2 py-1 bg-red-500 text-white text-xs rounded">Promocja</span>}
+      </div>
+      <div className="p-4">
+        <h3 className="font-semibold text-white mb-1">{tour.title}</h3>
+        <p className="text-white/60 text-sm line-clamp-2 mb-3">{tour.description}</p>
+        <div className="flex items-center justify-between">
+          <span className="text-primary font-bold">{tour.price}€</span>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="icon" onClick={() => handleEdit(tour)} className="text-white/70 hover:text-white">
+              <Pencil className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300"
+              onClick={() => confirm("Usunąć?") && deleteTourMutation.mutate(tour.id)}>
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+
   return (
     <div className="space-y-6">
-      <Button onClick={() => setIsCreating(true)} data-testid="button-add-tour">
-        <Plus className="w-4 h-4 mr-2" /> Dodaj wycieczkę
-      </Button>
-
       {isLoading ? (
         <div className="text-center py-12">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
         </div>
-      ) : tours.length === 0 ? (
+      ) : countries.length === 0 ? (
         <Card className="p-12 bg-white/10 border-white/20 text-center">
-          <MapPin className="w-12 h-12 text-white/30 mx-auto mb-4" />
-          <p className="text-white/60 mb-4">Brak wycieczek</p>
+          <Globe className="w-12 h-12 text-white/30 mx-auto mb-4" />
+          <p className="text-white/60 mb-4">Najpierw dodaj kraje w sekcji Treści</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {tours.map((tour) => (
-            <Card key={tour.id} className="overflow-hidden bg-white/10 border-white/20" data-testid={`card-tour-${tour.id}`}>
-              <div className="aspect-video bg-white/5 relative">
-                {tour.images?.length > 0 ? (
-                  <img src={tour.images[0]} alt={tour.title} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <ImageIcon className="w-12 h-12 text-white/20" />
-                  </div>
-                )}
-                {tour.onSale && <span className="absolute top-2 left-2 px-2 py-1 bg-red-500 text-white text-xs rounded">Promocja</span>}
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-white mb-1">{tour.title}</h3>
-                <p className="text-white/60 text-sm line-clamp-2 mb-3">{tour.description}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-primary font-bold">{tour.price}€</span>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => handleEdit(tour)} className="text-white/70 hover:text-white">
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300"
-                      onClick={() => confirm("Usunąć?") && deleteTourMutation.mutate(tour.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
+        <Accordion type="multiple" className="space-y-4">
+          {countries.map((country) => (
+            <AccordionItem 
+              key={country.id} 
+              value={`country-${country.id}`}
+              className="bg-white/10 border-white/20 rounded-lg overflow-hidden"
+              data-testid={`accordion-country-${country.id}`}
+            >
+              <AccordionTrigger className="px-4 py-3 hover:bg-white/5 text-white">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{country.flagEmoji}</span>
+                  <span className="font-semibold">{country.name}</span>
+                  <span className="text-white/50 text-sm">
+                    ({toursByCountry[country.id]?.length || 0} wycieczek)
+                  </span>
                 </div>
-              </div>
-            </Card>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="mb-4">
+                  <Button 
+                    size="sm" 
+                    onClick={() => startCreatingTour(country.id)}
+                    data-testid={`button-add-tour-${country.id}`}
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> Dodaj wycieczkę do {country.name}
+                  </Button>
+                </div>
+                {toursByCountry[country.id]?.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {toursByCountry[country.id].map(renderTourCard)}
+                  </div>
+                ) : (
+                  <p className="text-white/50 text-sm py-4">Brak wycieczek w tym kraju</p>
+                )}
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+
+          {toursWithoutCountry.length > 0 && (
+            <AccordionItem 
+              value="no-country"
+              className="bg-white/10 border-white/20 rounded-lg overflow-hidden"
+              data-testid="accordion-country-none"
+            >
+              <AccordionTrigger className="px-4 py-3 hover:bg-white/5 text-white">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">🌍</span>
+                  <span className="font-semibold">Bez przypisanego kraju</span>
+                  <span className="text-white/50 text-sm">
+                    ({toursWithoutCountry.length} wycieczek)
+                  </span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {toursWithoutCountry.map(renderTourCard)}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          )}
+        </Accordion>
       )}
     </div>
   );

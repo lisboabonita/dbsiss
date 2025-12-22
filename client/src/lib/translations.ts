@@ -64,6 +64,14 @@ export const translations = {
         error: "Błąd podczas składania rezerwacji. Spróbuj ponownie.",
       },
     },
+    onboarding: {
+      welcome: "Witaj w Lisboa Bonita Tours",
+      subtitle: "Odkryj niezapomniane doświadczenia w najpiękniejszych miejscach",
+      selectLanguage: "Wybierz język",
+      selectCountry: "Wybierz kraj wycieczek",
+      continue: "Kontynuuj",
+      changeAnytime: "Możesz zmienić te ustawienia w każdej chwili",
+    },
   },
   en: {
     nav: {
@@ -129,6 +137,14 @@ export const translations = {
         success: "Booking submitted! We will contact you soon.",
         error: "Error submitting booking. Please try again.",
       },
+    },
+    onboarding: {
+      welcome: "Welcome to Lisboa Bonita Tours",
+      subtitle: "Discover unforgettable experiences in the most beautiful places",
+      selectLanguage: "Select your language",
+      selectCountry: "Select tour country",
+      continue: "Continue",
+      changeAnytime: "You can change these settings anytime",
     },
   },
   es: {
@@ -196,6 +212,14 @@ export const translations = {
         error: "Error al enviar la reserva. Inténtalo de nuevo.",
       },
     },
+    onboarding: {
+      welcome: "Bienvenido a Lisboa Bonita Tours",
+      subtitle: "Descubre experiencias inolvidables en los lugares más hermosos",
+      selectLanguage: "Selecciona tu idioma",
+      selectCountry: "Selecciona el país del tour",
+      continue: "Continuar",
+      changeAnytime: "Puedes cambiar esta configuración en cualquier momento",
+    },
   },
   pt: {
     nav: {
@@ -261,6 +285,14 @@ export const translations = {
         success: "Reserva enviada! Entraremos em contacto em breve.",
         error: "Erro ao enviar reserva. Tente novamente.",
       },
+    },
+    onboarding: {
+      welcome: "Bem-vindo à Lisboa Bonita Tours",
+      subtitle: "Descubra experiências inesquecíveis nos locais mais bonitos",
+      selectLanguage: "Selecione o seu idioma",
+      selectCountry: "Selecione o país do passeio",
+      continue: "Continuar",
+      changeAnytime: "Pode alterar estas definições a qualquer momento",
     },
   },
 };

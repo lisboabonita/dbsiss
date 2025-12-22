@@ -44,6 +44,7 @@ export const visitMetrics = pgTable("visit_metrics", {
 export const tours = pgTable("tours", {
   id: serial("id").primaryKey(),
   countryId: integer("country_id"),
+  primaryLanguage: text("primary_language").notNull().default("en"),
   title: text("title").notNull(),
   titlePl: text("title_pl"),
   titleEs: text("title_es"),

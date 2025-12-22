@@ -406,9 +406,11 @@ export default function Tours() {
     }
   }, [selectedTour]);
 
-  const { data: tours = [], isLoading } = useQuery<Tour[]>({
+  const { data: allTours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],
   });
+
+  const tours = allTours.filter(t => t.primaryLanguage === language);
 
   const handleTourClick = async (tour: Tour) => {
     try {
