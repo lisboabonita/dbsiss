@@ -750,84 +750,103 @@ function ToursSection({ token }: { token: string }) {
                   <ChevronRight className={`w-4 h-4 transition-transform ${datesOpen ? "rotate-90" : ""}`} />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-3 space-y-4">
-                  <div className="flex flex-col lg:flex-row gap-4">
-                    <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/60 text-sm mb-2 text-center">Kliknij na dni, aby je włączyć/wyłączyć</p>
-                      <Calendar
-                        mode="multiple"
-                        selected={tourDates.map(td => {
-                          const [year, month, day] = td.date.split("-").map(Number);
-                          return new Date(year, month - 1, day);
-                        })}
-                        onSelect={(dates) => {
-                          if (!dates) {
-                            setTourDates([]);
-                            return;
-                          }
-                          const newDates = dates.map(d => {
-                            const year = d.getFullYear();
-                            const month = String(d.getMonth() + 1).padStart(2, "0");
-                            const day = String(d.getDate()).padStart(2, "0");
+                  <div className="bg-white/5 rounded-lg p-4 space-y-4">
+                    <p className="text-white/60 text-sm">Dodaj zakres dat (wszystkie dni od-do):</p>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div>
+                        <Label className="text-white/60 text-xs">Od</Label>
+                        <Input 
+                          type="date" 
+                          id="dateFrom"
+                          className="bg-white/10 border-white/20 text-white w-40"
+                          data-testid="input-date-from"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-white/60 text-xs">Do</Label>
+                        <Input 
+                          type="date" 
+                          id="dateTo"
+                          className="bg-white/10 border-white/20 text-white w-40"
+                          data-testid="input-date-to"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-white/60 text-xs">Pojemność</Label>
+                        <Input 
+                          type="number" 
+                          id="dateCapacity"
+                          defaultValue={20}
+                          min={1}
+                          className="bg-white/10 border-white/20 text-white w-20"
+                          data-testid="input-date-capacity"
+                        />
+                      </div>
+                      <Button 
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          const fromEl = document.getElementById("dateFrom") as HTMLInputElement;
+                          const toEl = document.getElementById("dateTo") as HTMLInputElement;
+                          const capEl = document.getElementById("dateCapacity") as HTMLInputElement;
+                          if (!fromEl?.value || !toEl?.value) return;
+                          
+                          const capacity = parseInt(capEl?.value) || 20;
+                          const start = new Date(fromEl.value + "T00:00:00");
+                          const end = new Date(toEl.value + "T00:00:00");
+                          
+                          const newDates: {date: string; capacity: number}[] = [];
+                          const current = new Date(start);
+                          while (current <= end) {
+                            const year = current.getFullYear();
+                            const month = String(current.getMonth() + 1).padStart(2, "0");
+                            const day = String(current.getDate()).padStart(2, "0");
                             const dateStr = `${year}-${month}-${day}`;
-                            const existing = tourDates.find(td => td.date === dateStr);
-                            return { date: dateStr, capacity: existing?.capacity || 20 };
-                          });
-                          newDates.sort((a, b) => a.date.localeCompare(b.date));
-                          setTourDates(newDates);
+                            if (!tourDates.find(td => td.date === dateStr)) {
+                              newDates.push({ date: dateStr, capacity });
+                            }
+                            current.setDate(current.getDate() + 1);
+                          }
+                          
+                          const merged = [...tourDates, ...newDates];
+                          merged.sort((a, b) => a.date.localeCompare(b.date));
+                          setTourDates(merged);
+                          fromEl.value = "";
+                          toEl.value = "";
                         }}
-                        className="rounded-md border-0 bg-transparent text-white"
-                        classNames={{
-                          months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-                          month: "space-y-4",
-                          caption: "flex justify-center pt-1 relative items-center text-white",
-                          caption_label: "text-sm font-medium text-white",
-                          nav: "space-x-1 flex items-center",
-                          nav_button: "h-7 w-7 bg-white/10 border border-white/20 rounded hover:bg-white/20 inline-flex items-center justify-center text-white",
-                          nav_button_previous: "absolute left-1",
-                          nav_button_next: "absolute right-1",
-                          table: "w-full border-collapse space-y-1",
-                          head_row: "flex",
-                          head_cell: "text-white/50 rounded-md w-9 font-normal text-[0.8rem]",
-                          row: "flex w-full mt-2",
-                          cell: "h-9 w-9 text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
-                          day: "h-9 w-9 p-0 font-normal rounded-md hover:bg-white/20 text-white transition-colors",
-                          day_selected: "bg-primary text-white hover:bg-primary/80",
-                          day_today: "bg-white/20 text-white",
-                          day_outside: "text-white/30",
-                          day_disabled: "text-white/20",
-                        }}
-                        disabled={{ before: new Date() }}
-                        numberOfMonths={1}
-                        data-testid="calendar-dates"
-                      />
+                        data-testid="button-add-date-range"
+                      >
+                        <Plus className="w-4 h-4 mr-1" /> Dodaj zakres
+                      </Button>
                     </div>
                     
                     {tourDates.length > 0 && (
-                      <div className="flex-1 bg-white/5 rounded-lg p-3">
-                        <p className="text-white/60 text-sm mb-3">Pojemność dla wybranych dat:</p>
-                        <div className="space-y-2 max-h-64 overflow-y-auto">
-                          {tourDates.map((td, idx) => (
-                            <div key={td.date} className="flex items-center gap-3 bg-white/5 rounded px-3 py-2">
-                              <span className="text-white text-sm flex-1">
-                                {(() => {
-                                  const [year, month, day] = td.date.split("-").map(Number);
-                                  return new Date(year, month - 1, day).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" });
-                                })()}
-                              </span>
-                              <Input 
-                                type="number"
-                                min="1"
-                                value={td.capacity || ""}
-                                onChange={(e) => {
-                                  const newDates = [...tourDates];
-                                  newDates[idx].capacity = parseInt(e.target.value) || 20;
-                                  setTourDates(newDates);
-                                }}
-                                className="bg-white/10 border-white/20 text-white w-20 h-8 text-center"
-                                data-testid={`input-capacity-${idx}`}
-                              />
-                              <span className="text-white/50 text-xs">osób</span>
-                            </div>
+                      <div className="pt-3 border-t border-white/10">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-white/60 text-sm">Wybrane daty ({tourDates.length}):</span>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="sm" 
+                            className="text-red-400 hover:text-red-300 h-7"
+                            onClick={() => setTourDates([])}
+                          >
+                            <Trash2 className="w-3 h-3 mr-1" /> Wyczyść
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                          {tourDates.map((td) => (
+                            <span 
+                              key={td.date} 
+                              className="inline-flex items-center gap-1 px-2 py-1 bg-primary/20 text-primary text-xs rounded cursor-pointer hover:bg-red-500/20 hover:text-red-400"
+                              onClick={() => setTourDates(tourDates.filter(t => t.date !== td.date))}
+                            >
+                              {(() => {
+                                const [year, month, day] = td.date.split("-").map(Number);
+                                return new Date(year, month - 1, day).toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
+                              })()}
+                              <X className="w-3 h-3" />
+                            </span>
                           ))}
                         </div>
                       </div>
