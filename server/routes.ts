@@ -301,6 +301,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Tour dates routes (public)
+  app.get("/api/tours/:id/dates", async (req, res) => {
+    try {
+      const tourId = parseInt(req.params.id);
+      const dates = await storage.getAvailableTourDates(tourId);
+      res.json(dates);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tour dates" });
+    }
+  });
+
+  // Tour dates routes (admin)
+  app.get("/api/admin/tours/:id/dates", adminAuth, async (req, res) => {
+    try {
+      const tourId = parseInt(req.params.id);
+      const dates = await storage.getTourDates(tourId);
+      res.json(dates);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tour dates" });
+    }
+  });
+
+  app.post("/api/admin/tours/:id/dates", adminAuth, async (req, res) => {
+    try {
+      const tourId = parseInt(req.params.id);
+      const { availableDate, capacity, isActive } = req.body;
+      const date = await storage.createTourDate({
+        tourId,
+        availableDate,
+        capacity: capacity || 20,
+        bookedCount: 0,
+        isActive: isActive !== false,
+      });
+      res.json(date);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create tour date" });
+    }
+  });
+
+  app.delete("/api/admin/dates/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteTourDate(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete tour date" });
+    }
+  });
+
+  // Booking routes (public)
+  app.post("/api/bookings", async (req, res) => {
+    try {
+      const { tourId, tourDateId, language, firstName, lastName, email, phone, partySize, notes } = req.body;
+      
+      if (!tourId || !tourDateId || !firstName || !lastName || !email || !phone) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      const booking = await storage.createBooking({
+        tourId,
+        tourDateId,
+        language: language || "en",
+        firstName,
+        lastName,
+        email,
+        phone,
+        partySize: partySize || 1,
+        notes,
+        status: "pending",
+      });
+      
+      await storage.incrementBookedCount(tourDateId, partySize || 1);
+      
+      // TODO: Send email notification when Resend API key is configured
+      
+      res.json(booking);
+    } catch (error) {
+      console.error("Booking error:", error);
+      res.status(500).json({ error: "Failed to create booking" });
+    }
+  });
+
+  // Booking routes (admin)
+  app.get("/api/admin/bookings", adminAuth, async (_req, res) => {
+    try {
+      const allBookings = await storage.getAllBookings();
+      res.json(allBookings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch bookings" });
+    }
+  });
+
+  app.patch("/api/admin/bookings/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const booking = await storage.updateBooking(id, req.body);
+      res.json(booking);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update booking" });
+    }
+  });
+
+  app.delete("/api/admin/bookings/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteBooking(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete booking" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

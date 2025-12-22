@@ -1,13 +1,15 @@
 import { db } from "./db";
 import { 
-  tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints,
+  tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings,
   type Tour, type InsertTour, type AdminUser, type InsertAdminUser,
   type SiteSetting, type InsertSiteSetting,
   type HomepageMedia, type InsertHomepageMedia,
   type VisitMetric, type InsertVisitMetric,
-  type TourPoint, type InsertTourPoint
+  type TourPoint, type InsertTourPoint,
+  type TourDate, type InsertTourDate,
+  type Booking, type InsertBooking
 } from "@shared/schema";
-import { eq, sql, asc } from "drizzle-orm";
+import { eq, sql, asc, desc, and, gte } from "drizzle-orm";
 
 export interface IStorage {
   getAllTours(): Promise<Tour[]>;
@@ -36,6 +38,20 @@ export interface IStorage {
   
   getTourPoints(tourId: number): Promise<TourPoint[]>;
   setTourPoints(tourId: number, points: Omit<InsertTourPoint, 'tourId'>[]): Promise<TourPoint[]>;
+  
+  getTourDates(tourId: number): Promise<TourDate[]>;
+  getAvailableTourDates(tourId: number): Promise<TourDate[]>;
+  createTourDate(date: InsertTourDate): Promise<TourDate>;
+  updateTourDate(id: number, date: Partial<InsertTourDate>): Promise<TourDate | undefined>;
+  deleteTourDate(id: number): Promise<boolean>;
+  
+  getAllBookings(): Promise<Booking[]>;
+  getBookingsByTour(tourId: number): Promise<Booking[]>;
+  getBooking(id: number): Promise<Booking | undefined>;
+  createBooking(booking: InsertBooking): Promise<Booking>;
+  updateBooking(id: number, booking: Partial<InsertBooking>): Promise<Booking | undefined>;
+  deleteBooking(id: number): Promise<boolean>;
+  incrementBookedCount(tourDateId: number, count: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -187,6 +203,74 @@ export class DatabaseStorage implements IStorage {
     
     const result = await db.insert(tourPoints).values(pointsWithTourId).returning();
     return result;
+  }
+
+  async getTourDates(tourId: number): Promise<TourDate[]> {
+    return await db.select().from(tourDates)
+      .where(eq(tourDates.tourId, tourId))
+      .orderBy(asc(tourDates.availableDate));
+  }
+
+  async getAvailableTourDates(tourId: number): Promise<TourDate[]> {
+    const today = new Date().toISOString().split('T')[0];
+    return await db.select().from(tourDates)
+      .where(and(
+        eq(tourDates.tourId, tourId),
+        eq(tourDates.isActive, true),
+        gte(tourDates.availableDate, today)
+      ))
+      .orderBy(asc(tourDates.availableDate));
+  }
+
+  async createTourDate(date: InsertTourDate): Promise<TourDate> {
+    const result = await db.insert(tourDates).values(date).returning();
+    return result[0];
+  }
+
+  async updateTourDate(id: number, date: Partial<InsertTourDate>): Promise<TourDate | undefined> {
+    const result = await db.update(tourDates).set(date).where(eq(tourDates.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteTourDate(id: number): Promise<boolean> {
+    const result = await db.delete(tourDates).where(eq(tourDates.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllBookings(): Promise<Booking[]> {
+    return await db.select().from(bookings).orderBy(desc(bookings.createdAt));
+  }
+
+  async getBookingsByTour(tourId: number): Promise<Booking[]> {
+    return await db.select().from(bookings)
+      .where(eq(bookings.tourId, tourId))
+      .orderBy(desc(bookings.createdAt));
+  }
+
+  async getBooking(id: number): Promise<Booking | undefined> {
+    const result = await db.select().from(bookings).where(eq(bookings.id, id));
+    return result[0];
+  }
+
+  async createBooking(booking: InsertBooking): Promise<Booking> {
+    const result = await db.insert(bookings).values(booking).returning();
+    return result[0];
+  }
+
+  async updateBooking(id: number, booking: Partial<InsertBooking>): Promise<Booking | undefined> {
+    const result = await db.update(bookings).set(booking).where(eq(bookings.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteBooking(id: number): Promise<boolean> {
+    const result = await db.delete(bookings).where(eq(bookings.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async incrementBookedCount(tourDateId: number, count: number): Promise<void> {
+    await db.update(tourDates)
+      .set({ bookedCount: sql`${tourDates.bookedCount} + ${count}` })
+      .where(eq(tourDates.id, tourDateId));
   }
 }
 

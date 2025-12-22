@@ -32,11 +32,18 @@ export const tours = pgTable("tours", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   titlePl: text("title_pl"),
+  titleEs: text("title_es"),
+  titlePt: text("title_pt"),
   description: text("description").notNull(),
   descriptionPl: text("description_pl"),
+  descriptionEs: text("description_es"),
+  descriptionPt: text("description_pt"),
   price: real("price").notNull(),
   originalPrice: real("original_price"),
   duration: text("duration"),
+  durationPl: text("duration_pl"),
+  durationEs: text("duration_es"),
+  durationPt: text("duration_pt"),
   category: text("category").notNull().default("Van Tours"),
   images: text("images").array().notNull().default([]),
   rating: real("rating").default(5),
@@ -45,6 +52,9 @@ export const tours = pgTable("tours", {
   latitude: real("latitude"),
   longitude: real("longitude"),
   locationName: text("location_name"),
+  locationNamePl: text("location_name_pl"),
+  locationNameEs: text("location_name_es"),
+  locationNamePt: text("location_name_pt"),
 });
 
 export const adminUsers = pgTable("admin_users", {
@@ -58,10 +68,36 @@ export const tourPoints = pgTable("tour_points", {
   tourId: integer("tour_id").notNull(),
   name: text("name").notNull(),
   namePl: text("name_pl"),
+  nameEs: text("name_es"),
+  namePt: text("name_pt"),
   latitude: real("latitude").notNull(),
   longitude: real("longitude").notNull(),
   orderIndex: integer("order_index").notNull().default(0),
   isMeetingPoint: boolean("is_meeting_point").default(false),
+});
+
+export const tourDates = pgTable("tour_dates", {
+  id: serial("id").primaryKey(),
+  tourId: integer("tour_id").notNull(),
+  availableDate: date("available_date").notNull(),
+  capacity: integer("capacity").default(20),
+  bookedCount: integer("booked_count").default(0),
+  isActive: boolean("is_active").default(true),
+});
+
+export const bookings = pgTable("bookings", {
+  id: serial("id").primaryKey(),
+  tourId: integer("tour_id").notNull(),
+  tourDateId: integer("tour_date_id").notNull(),
+  language: text("language").notNull().default("en"),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  partySize: integer("party_size").notNull().default(1),
+  notes: text("notes"),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertTourSchema = createInsertSchema(tours).omit({ id: true });
@@ -70,6 +106,8 @@ export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ i
 export const insertHomepageMediaSchema = createInsertSchema(homepageMedia).omit({ id: true });
 export const insertVisitMetricSchema = createInsertSchema(visitMetrics).omit({ id: true });
 export const insertTourPointSchema = createInsertSchema(tourPoints).omit({ id: true });
+export const insertTourDateSchema = createInsertSchema(tourDates).omit({ id: true });
+export const insertBookingSchema = createInsertSchema(bookings).omit({ id: true, createdAt: true });
 
 export type Tour = typeof tours.$inferSelect;
 export type InsertTour = z.infer<typeof insertTourSchema>;
@@ -83,3 +121,9 @@ export type VisitMetric = typeof visitMetrics.$inferSelect;
 export type InsertVisitMetric = z.infer<typeof insertVisitMetricSchema>;
 export type TourPoint = typeof tourPoints.$inferSelect;
 export type InsertTourPoint = z.infer<typeof insertTourPointSchema>;
+export type TourDate = typeof tourDates.$inferSelect;
+export type InsertTourDate = z.infer<typeof insertTourDateSchema>;
+export type Booking = typeof bookings.$inferSelect;
+export type InsertBooking = z.infer<typeof insertBookingSchema>;
+
+export type Language = "en" | "pl" | "es" | "pt";
