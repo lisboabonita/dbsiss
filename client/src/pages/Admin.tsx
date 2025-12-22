@@ -323,9 +323,7 @@ function ToursSection({ token }: { token: string }) {
   ]);
   const [formData, setFormData] = useState({
     title: "",
-    titlePl: "",
     description: "",
-    descriptionPl: "",
     price: 0,
     originalPrice: 0,
     duration: "",
@@ -456,7 +454,7 @@ function ToursSection({ token }: { token: string }) {
 
   const resetForm = () => {
     setFormData({
-      title: "", titlePl: "", description: "", descriptionPl: "",
+      title: "", description: "",
       price: 0, originalPrice: 0, duration: "", category: "Van Tours",
       images: [], rating: 5, onSale: false, featured: false,
       latitude: null, longitude: null, locationName: "",
@@ -481,9 +479,7 @@ function ToursSection({ token }: { token: string }) {
     setSelectedLanguage(tour.primaryLanguage || "en");
     setFormData({
       title: tour.title,
-      titlePl: tour.titlePl || "",
       description: tour.description,
-      descriptionPl: tour.descriptionPl || "",
       price: tour.price,
       originalPrice: tour.originalPrice || 0,
       duration: tour.duration || "",
@@ -495,7 +491,7 @@ function ToursSection({ token }: { token: string }) {
       latitude: tour.latitude || null,
       longitude: tour.longitude || null,
       locationName: tour.locationName || "",
-      primaryLanguage: tour.primaryLanguage || "en",
+      primaryLanguage: tour.primaryLanguage || "pl",
     });
     
     try {
@@ -570,24 +566,14 @@ function ToursSection({ token }: { token: string }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div>
-                <Label className="text-white/80">Tytuł (EN)</Label>
+                <Label className="text-white/80">Tytuł</Label>
                 <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   className="bg-white/10 border-white/20 text-white" required data-testid="input-tour-title" />
               </div>
               <div>
-                <Label className="text-white/80">Tytuł (PL)</Label>
-                <Input value={formData.titlePl} onChange={(e) => setFormData({ ...formData, titlePl: e.target.value })}
-                  className="bg-white/10 border-white/20 text-white" data-testid="input-tour-title-pl" />
-              </div>
-              <div>
-                <Label className="text-white/80">Opis (EN)</Label>
+                <Label className="text-white/80">Opis</Label>
                 <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="bg-white/10 border-white/20 text-white min-h-[100px]" required data-testid="input-tour-description" />
-              </div>
-              <div>
-                <Label className="text-white/80">Opis (PL)</Label>
-                <Textarea value={formData.descriptionPl} onChange={(e) => setFormData({ ...formData, descriptionPl: e.target.value })}
-                  className="bg-white/10 border-white/20 text-white min-h-[100px]" data-testid="input-tour-description-pl" />
+                  className="bg-white/10 border-white/20 text-white min-h-[120px]" required data-testid="input-tour-description" />
               </div>
             </div>
 
