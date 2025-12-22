@@ -755,14 +755,20 @@ function ToursSection({ token }: { token: string }) {
                       <p className="text-white/60 text-sm mb-2 text-center">Kliknij na dni, aby je włączyć/wyłączyć</p>
                       <Calendar
                         mode="multiple"
-                        selected={tourDates.map(td => new Date(td.date + "T00:00:00"))}
+                        selected={tourDates.map(td => {
+                          const [year, month, day] = td.date.split("-").map(Number);
+                          return new Date(year, month - 1, day);
+                        })}
                         onSelect={(dates) => {
                           if (!dates) {
                             setTourDates([]);
                             return;
                           }
                           const newDates = dates.map(d => {
-                            const dateStr = d.toISOString().split("T")[0];
+                            const year = d.getFullYear();
+                            const month = String(d.getMonth() + 1).padStart(2, "0");
+                            const day = String(d.getDate()).padStart(2, "0");
+                            const dateStr = `${year}-${month}-${day}`;
                             const existing = tourDates.find(td => td.date === dateStr);
                             return { date: dateStr, capacity: existing?.capacity || 20 };
                           });
@@ -803,7 +809,10 @@ function ToursSection({ token }: { token: string }) {
                           {tourDates.map((td, idx) => (
                             <div key={td.date} className="flex items-center gap-3 bg-white/5 rounded px-3 py-2">
                               <span className="text-white text-sm flex-1">
-                                {new Date(td.date + "T00:00:00").toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" })}
+                                {(() => {
+                                  const [year, month, day] = td.date.split("-").map(Number);
+                                  return new Date(year, month - 1, day).toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" });
+                                })()}
                               </span>
                               <Input 
                                 type="number"
