@@ -248,13 +248,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/track", async (_req, res) => {
+  app.post("/api/track", async (req, res) => {
     try {
       const today = new Date().toISOString().split('T')[0];
-      await storage.trackVisit(today);
+      const { pageType = "home", tourId } = req.body || {};
+      await storage.trackVisit(today, pageType, tourId ? parseInt(tourId) : undefined);
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to track visit" });
+    }
+  });
+
+  app.get("/api/admin/analytics/tours", adminAuth, async (_req, res) => {
+    try {
+      const metrics = await storage.getVisitMetricsByPage("tour");
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tour analytics" });
     }
   });
 

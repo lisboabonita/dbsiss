@@ -397,24 +397,41 @@ function ToursSection({ token }: { token: string }) {
               </div>
 
               <div>
-                <Label className="text-white/80 mb-2 block">Zdjęcia</Label>
-                <div className="grid grid-cols-3 gap-2 mb-2">
+                <Label className="text-white/80 mb-2 block">Zdjęcia ({formData.images.length})</Label>
+                <div className="grid grid-cols-3 gap-2 mb-3">
                   {formData.images.map((img, i) => (
-                    <div key={i} className="relative aspect-video rounded overflow-hidden">
+                    <div key={i} className="relative aspect-video rounded overflow-hidden group">
                       <img src={img} alt="" className="w-full h-full object-cover" />
-                      <button type="button" onClick={() => removeImage(i)}
-                        className="absolute top-1 right-1 p-1 bg-red-500 rounded-full">
-                        <X className="w-3 h-3 text-white" />
-                      </button>
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button type="button" onClick={() => removeImage(i)}
+                          className="p-2 bg-red-500 rounded-full hover:bg-red-600 transition-colors">
+                          <Trash2 className="w-4 h-4 text-white" />
+                        </button>
+                      </div>
+                      {i === 0 && (
+                        <span className="absolute bottom-1 left-1 px-2 py-0.5 bg-primary text-white text-xs rounded">Główne</span>
+                      )}
                     </div>
                   ))}
                 </div>
-                <label className="flex items-center justify-center gap-2 p-4 border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:border-primary/50">
-                  <Upload className="w-5 h-5 text-white/60" />
-                  <span className="text-white/60">Dodaj zdjęcie</span>
-                  <input type="file" accept="image/*" className="hidden"
-                    onChange={(e) => e.target.files?.[0] && uploadImageMutation.mutate(e.target.files[0])} />
+                <label className="flex items-center justify-center gap-2 p-6 border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:border-primary/50 transition-colors">
+                  <Upload className="w-6 h-6 text-white/60" />
+                  <div className="text-center">
+                    <span className="text-white/80 block">Dodaj zdjęcia</span>
+                    <span className="text-white/40 text-sm">Możesz wybrać wiele plików naraz</span>
+                  </div>
+                  <input type="file" accept="image/*" multiple className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      files.forEach(file => uploadImageMutation.mutate(file));
+                    }} />
                 </label>
+                {uploadImageMutation.isPending && (
+                  <div className="mt-2 flex items-center gap-2 text-white/60">
+                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <span>Przesyłanie...</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -490,15 +507,35 @@ function AnalyticsSection({ token }: { token: string }) {
   const { data: metrics = [] } = useQuery<VisitMetric[]>({
     queryKey: ["/api/admin/analytics"],
     queryFn: async () => {
-      const res = await fetch("/api/admin/analytics?days=30", {
+      const res = await fetch("/api/admin/analytics?days=90", {
         headers: { Authorization: `Bearer ${token}` },
       });
       return res.json();
     },
   });
 
-  const totalViews = metrics.reduce((sum, m) => sum + (m.pageViews || 0), 0);
-  const totalVisitors = metrics.reduce((sum, m) => sum + (m.uniqueVisitors || 0), 0);
+  const { data: tours = [] } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
+
+  const homeMetrics = metrics.filter(m => m.pageType === "home" || !m.pageType);
+  const tourMetrics = metrics.filter(m => m.pageType === "tour");
+  
+  const totalHomeViews = homeMetrics.reduce((sum, m) => sum + (m.pageViews || 0), 0);
+  const totalTourViews = tourMetrics.reduce((sum, m) => sum + (m.pageViews || 0), 0);
+  const totalViews = totalHomeViews + totalTourViews;
+
+  const tourViewsById = tourMetrics.reduce((acc, m) => {
+    if (m.tourId) {
+      acc[m.tourId] = (acc[m.tourId] || 0) + (m.pageViews || 0);
+    }
+    return acc;
+  }, {} as Record<number, number>);
+
+  const getTourName = (tourId: number) => {
+    const tour = tours.find(t => t.id === tourId);
+    return tour?.title || `Wycieczka #${tourId}`;
+  };
 
   return (
     <div className="space-y-6">
@@ -509,19 +546,30 @@ function AnalyticsSection({ token }: { token: string }) {
               <Eye className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <p className="text-white/60 text-sm">Odsłony (30 dni)</p>
+              <p className="text-white/60 text-sm">Wszystkie odsłony</p>
               <p className="text-2xl font-bold text-white">{totalViews}</p>
             </div>
           </div>
         </Card>
         <Card className="p-6 bg-white/10 border-white/20">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-green-500/20 rounded-full">
-              <BarChart3 className="w-6 h-6 text-green-400" />
+            <div className="p-3 bg-blue-500/20 rounded-full">
+              <Globe className="w-6 h-6 text-blue-400" />
             </div>
             <div>
-              <p className="text-white/60 text-sm">Unikalni (30 dni)</p>
-              <p className="text-2xl font-bold text-white">{totalVisitors}</p>
+              <p className="text-white/60 text-sm">Strona główna</p>
+              <p className="text-2xl font-bold text-white">{totalHomeViews}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-6 bg-white/10 border-white/20">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-green-500/20 rounded-full">
+              <MapPin className="w-6 h-6 text-green-400" />
+            </div>
+            <div>
+              <p className="text-white/60 text-sm">Wycieczki</p>
+              <p className="text-2xl font-bold text-white">{totalTourViews}</p>
             </div>
           </div>
         </Card>
@@ -538,19 +586,40 @@ function AnalyticsSection({ token }: { token: string }) {
         </Card>
       </div>
 
+      {Object.keys(tourViewsById).length > 0 && (
+        <Card className="p-6 bg-white/10 border-white/20">
+          <h3 className="text-lg font-semibold text-white mb-4">Odsłony wycieczek</h3>
+          <div className="space-y-3">
+            {Object.entries(tourViewsById)
+              .sort(([,a], [,b]) => b - a)
+              .map(([tourId, views]) => (
+                <div key={tourId} className="flex items-center justify-between py-2 border-b border-white/10">
+                  <span className="text-white">{getTourName(parseInt(tourId))}</span>
+                  <div className="flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-primary" />
+                    <span className="text-primary font-bold">{views}</span>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </Card>
+      )}
+
       <Card className="p-6 bg-white/10 border-white/20">
-        <h3 className="text-lg font-semibold text-white mb-4">Ostatnie 30 dni</h3>
+        <h3 className="text-lg font-semibold text-white mb-4">Ostatnie wpisy</h3>
         {metrics.length === 0 ? (
           <p className="text-white/60 text-center py-8">Brak danych. Statystyki pojawią się po pierwszych odwiedzinach.</p>
         ) : (
           <div className="space-y-2">
-            {metrics.slice(0, 10).map((m) => (
+            {metrics.slice(0, 15).map((m) => (
               <div key={m.id} className="flex items-center justify-between py-2 border-b border-white/10">
-                <span className="text-white/70">{m.visitDate}</span>
-                <div className="flex gap-6">
-                  <span className="text-white">{m.pageViews} odsłon</span>
-                  <span className="text-white/60">{m.uniqueVisitors} unikalnych</span>
+                <div className="flex items-center gap-3">
+                  <span className="text-white/70">{m.visitDate}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-white/60">
+                    {m.pageType === "tour" ? `Wycieczka #${m.tourId}` : "Strona główna"}
+                  </span>
                 </div>
+                <span className="text-white font-medium">{m.pageViews} odsłon</span>
               </div>
             ))}
           </div>

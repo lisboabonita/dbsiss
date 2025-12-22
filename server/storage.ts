@@ -30,7 +30,8 @@ export interface IStorage {
   deleteMedia(id: number): Promise<boolean>;
   
   getVisitMetrics(days: number): Promise<VisitMetric[]>;
-  trackVisit(date: string): Promise<void>;
+  getVisitMetricsByPage(pageType: string, tourId?: number): Promise<VisitMetric[]>;
+  trackVisit(date: string, pageType: string, tourId?: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -130,17 +131,33 @@ export class DatabaseStorage implements IStorage {
       .limit(days);
   }
 
-  async trackVisit(date: string): Promise<void> {
-    const existing = await db.select().from(visitMetrics)
-      .where(eq(visitMetrics.visitDate, date));
+  async getVisitMetricsByPage(pageType: string, tourId?: number): Promise<VisitMetric[]> {
+    if (tourId) {
+      return await db.select().from(visitMetrics)
+        .where(sql`${visitMetrics.pageType} = ${pageType} AND ${visitMetrics.tourId} = ${tourId}`)
+        .orderBy(sql`${visitMetrics.visitDate} DESC`);
+    }
+    return await db.select().from(visitMetrics)
+      .where(eq(visitMetrics.pageType, pageType))
+      .orderBy(sql`${visitMetrics.visitDate} DESC`);
+  }
+
+  async trackVisit(date: string, pageType: string = "home", tourId?: number): Promise<void> {
+    const conditions = tourId 
+      ? sql`${visitMetrics.visitDate} = ${date} AND ${visitMetrics.pageType} = ${pageType} AND ${visitMetrics.tourId} = ${tourId}`
+      : sql`${visitMetrics.visitDate} = ${date} AND ${visitMetrics.pageType} = ${pageType} AND ${visitMetrics.tourId} IS NULL`;
+    
+    const existing = await db.select().from(visitMetrics).where(conditions);
     
     if (existing.length > 0) {
       await db.update(visitMetrics)
         .set({ pageViews: sql`${visitMetrics.pageViews} + 1` })
-        .where(eq(visitMetrics.visitDate, date));
+        .where(conditions);
     } else {
       await db.insert(visitMetrics).values({
         visitDate: date,
+        pageType,
+        tourId: tourId || null,
         pageViews: 1,
         uniqueVisitors: 1
       });

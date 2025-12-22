@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus, Clock, Euro, MapPin } from "lucide-react";
@@ -11,6 +11,16 @@ import type { Tour } from "@shared/schema";
 export default function Tours() {
   const { t, language } = useLanguage();
   const [selectedTour, setSelectedTour] = useState<Tour | null>(null);
+
+  useEffect(() => {
+    if (selectedTour) {
+      fetch("/api/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pageType: "tour", tourId: selectedTour.id })
+      }).catch(() => {});
+    }
+  }, [selectedTour]);
 
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],

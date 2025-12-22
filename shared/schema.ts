@@ -22,6 +22,8 @@ export const homepageMedia = pgTable("homepage_media", {
 export const visitMetrics = pgTable("visit_metrics", {
   id: serial("id").primaryKey(),
   visitDate: date("visit_date").notNull(),
+  pageType: text("page_type").notNull().default("home"),
+  tourId: integer("tour_id"),
   pageViews: integer("page_views").notNull().default(0),
   uniqueVisitors: integer("unique_visitors").notNull().default(0),
 });
