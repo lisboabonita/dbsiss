@@ -586,24 +586,24 @@ function AnalyticsSection({ token }: { token: string }) {
         </Card>
       </div>
 
-      {Object.keys(tourViewsById).length > 0 && (
-        <Card className="p-6 bg-white/10 border-white/20">
-          <h3 className="text-lg font-semibold text-white mb-4">Odsłony wycieczek</h3>
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4">Odsłony wycieczek</h3>
+        {tours.length === 0 ? (
+          <p className="text-white/60 text-center py-4">Brak wycieczek</p>
+        ) : (
           <div className="space-y-3">
-            {Object.entries(tourViewsById)
-              .sort(([,a], [,b]) => b - a)
-              .map(([tourId, views]) => (
-                <div key={tourId} className="flex items-center justify-between py-2 border-b border-white/10">
-                  <span className="text-white">{getTourName(parseInt(tourId))}</span>
-                  <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-primary" />
-                    <span className="text-primary font-bold">{views}</span>
-                  </div>
+            {tours.map((tour) => (
+              <div key={tour.id} className="flex items-center justify-between py-2 border-b border-white/10">
+                <span className="text-white">{tour.title}</span>
+                <div className="flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-primary" />
+                  <span className="text-primary font-bold">{tourViewsById[tour.id] || 0}</span>
                 </div>
-              ))}
+              </div>
+            ))}
           </div>
-        </Card>
-      )}
+        )}
+      </Card>
 
       <Card className="p-6 bg-white/10 border-white/20">
         <h3 className="text-lg font-semibold text-white mb-4">Statystyki miesięczne</h3>
