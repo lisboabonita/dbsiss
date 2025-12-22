@@ -750,135 +750,129 @@ function ToursSection({ token }: { token: string }) {
                   <ChevronRight className={`w-4 h-4 transition-transform ${datesOpen ? "rotate-90" : ""}`} />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-3 space-y-4">
-                  <div className="flex flex-col lg:flex-row gap-4">
-                    <div className="bg-white/5 rounded-lg p-3">
-                      <p className="text-white/60 text-xs mb-2 text-center">Kliknij na dni aby włączyć/wyłączyć</p>
-                      <Calendar
-                        mode="multiple"
-                        selected={tourDates.map(td => {
-                          const [year, month, day] = td.date.split("-").map(Number);
-                          return new Date(year, month - 1, day);
-                        })}
-                        onSelect={(dates) => {
-                          if (!dates) {
-                            setTourDates([]);
-                            return;
-                          }
-                          const newDates = dates.map(d => {
-                            const year = d.getFullYear();
-                            const month = String(d.getMonth() + 1).padStart(2, "0");
-                            const day = String(d.getDate()).padStart(2, "0");
-                            const dateStr = `${year}-${month}-${day}`;
-                            const existing = tourDates.find(td => td.date === dateStr);
-                            return { date: dateStr, capacity: existing?.capacity || 20 };
-                          });
-                          newDates.sort((a, b) => a.date.localeCompare(b.date));
-                          setTourDates(newDates);
-                        }}
-                        className="rounded-md border-0 bg-transparent text-white"
-                        classNames={{
-                          months: "flex flex-col",
-                          month: "space-y-2",
-                          caption: "flex justify-center pt-1 relative items-center text-white",
-                          caption_label: "text-sm font-medium text-white",
-                          nav: "space-x-1 flex items-center",
-                          nav_button: "h-7 w-7 bg-white/10 border border-white/20 rounded hover:bg-white/20 inline-flex items-center justify-center text-white",
-                          nav_button_previous: "absolute left-1",
-                          nav_button_next: "absolute right-1",
-                          table: "w-full border-collapse",
-                          head_row: "flex",
-                          head_cell: "text-white/50 rounded-md w-8 font-normal text-[0.7rem]",
-                          row: "flex w-full mt-1",
-                          cell: "h-8 w-8 text-center text-sm p-0 relative",
-                          day: "h-8 w-8 p-0 font-normal rounded hover:bg-white/20 text-white text-xs",
-                          day_selected: "bg-primary text-white hover:bg-primary/80",
-                          day_today: "bg-white/20 text-white",
-                          day_outside: "text-white/30",
-                          day_disabled: "text-white/20",
-                        }}
-                        disabled={{ before: new Date() }}
-                        numberOfMonths={1}
-                        data-testid="calendar-dates"
-                      />
+                  <div className="bg-white/5 rounded-lg p-3">
+                    <p className="text-white/60 text-xs mb-2 text-center">Kliknij na dni aby włączyć/wyłączyć</p>
+                    <Calendar
+                      mode="multiple"
+                      selected={tourDates.map(td => {
+                        const [year, month, day] = td.date.split("-").map(Number);
+                        return new Date(year, month - 1, day);
+                      })}
+                      onSelect={(dates) => {
+                        if (!dates) {
+                          setTourDates([]);
+                          return;
+                        }
+                        const newDates = dates.map(d => {
+                          const year = d.getFullYear();
+                          const month = String(d.getMonth() + 1).padStart(2, "0");
+                          const day = String(d.getDate()).padStart(2, "0");
+                          const dateStr = `${year}-${month}-${day}`;
+                          const existing = tourDates.find(td => td.date === dateStr);
+                          return { date: dateStr, capacity: existing?.capacity || 20 };
+                        });
+                        newDates.sort((a, b) => a.date.localeCompare(b.date));
+                        setTourDates(newDates);
+                      }}
+                      className="rounded-md border-0 bg-transparent text-white mx-auto"
+                      classNames={{
+                        months: "flex flex-col",
+                        month: "space-y-2",
+                        caption: "flex justify-center pt-1 relative items-center text-white",
+                        caption_label: "text-sm font-medium text-white",
+                        nav: "space-x-1 flex items-center",
+                        nav_button: "h-7 w-7 bg-white/10 border border-white/20 rounded hover:bg-white/20 inline-flex items-center justify-center text-white",
+                        nav_button_previous: "absolute left-1",
+                        nav_button_next: "absolute right-1",
+                        table: "w-full border-collapse",
+                        head_row: "flex",
+                        head_cell: "text-white/50 rounded-md w-8 font-normal text-[0.7rem]",
+                        row: "flex w-full mt-1",
+                        cell: "h-8 w-8 text-center text-sm p-0 relative",
+                        day: "h-8 w-8 p-0 font-normal rounded hover:bg-white/20 text-white text-xs",
+                        day_selected: "bg-primary text-white hover:bg-primary/80",
+                        day_today: "bg-white/20 text-white",
+                        day_outside: "text-white/30",
+                        day_disabled: "text-white/20",
+                      }}
+                      disabled={{ before: new Date() }}
+                      numberOfMonths={1}
+                      data-testid="calendar-dates"
+                    />
+                    
+                    <div className="mt-4 pt-3 border-t border-white/10">
+                      <p className="text-white/60 text-xs mb-2">Lub dodaj zakres dat:</p>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div>
+                          <Label className="text-white/60 text-xs">Od</Label>
+                          <Input 
+                            type="date" 
+                            id="dateFrom"
+                            className="bg-white/10 border-white/20 text-white w-32 h-8 text-sm"
+                            data-testid="input-date-from"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-white/60 text-xs">Do</Label>
+                          <Input 
+                            type="date" 
+                            id="dateTo"
+                            className="bg-white/10 border-white/20 text-white w-32 h-8 text-sm"
+                            data-testid="input-date-to"
+                          />
+                        </div>
+                        <Button 
+                          type="button"
+                          size="sm"
+                          className="h-8"
+                          onClick={() => {
+                            const fromEl = document.getElementById("dateFrom") as HTMLInputElement;
+                            const toEl = document.getElementById("dateTo") as HTMLInputElement;
+                            if (!fromEl?.value || !toEl?.value) return;
+                            
+                            const start = new Date(fromEl.value + "T00:00:00");
+                            const end = new Date(toEl.value + "T00:00:00");
+                            
+                            const newDates: {date: string; capacity: number}[] = [];
+                            const current = new Date(start);
+                            while (current <= end) {
+                              const year = current.getFullYear();
+                              const month = String(current.getMonth() + 1).padStart(2, "0");
+                              const day = String(current.getDate()).padStart(2, "0");
+                              const dateStr = `${year}-${month}-${day}`;
+                              if (!tourDates.find(td => td.date === dateStr)) {
+                                newDates.push({ date: dateStr, capacity: 20 });
+                              }
+                              current.setDate(current.getDate() + 1);
+                            }
+                            
+                            const merged = [...tourDates, ...newDates];
+                            merged.sort((a, b) => a.date.localeCompare(b.date));
+                            setTourDates(merged);
+                            fromEl.value = "";
+                            toEl.value = "";
+                          }}
+                          data-testid="button-add-date-range"
+                        >
+                          <Plus className="w-3 h-3 mr-1" /> Dodaj
+                        </Button>
+                      </div>
                     </div>
                     
-                    <div className="flex-1 bg-white/5 rounded-lg p-4 space-y-4">
-                      <div>
-                        <p className="text-white/60 text-sm mb-2">Lub dodaj zakres dat:</p>
-                        <div className="flex flex-wrap items-end gap-2">
-                          <div>
-                            <Label className="text-white/60 text-xs">Od</Label>
-                            <Input 
-                              type="date" 
-                              id="dateFrom"
-                              className="bg-white/10 border-white/20 text-white w-32 h-8 text-sm"
-                              data-testid="input-date-from"
-                            />
-                          </div>
-                          <div>
-                            <Label className="text-white/60 text-xs">Do</Label>
-                            <Input 
-                              type="date" 
-                              id="dateTo"
-                              className="bg-white/10 border-white/20 text-white w-32 h-8 text-sm"
-                              data-testid="input-date-to"
-                            />
-                          </div>
-                          <Button 
-                            type="button"
-                            size="sm"
-                            className="h-8"
-                            onClick={() => {
-                              const fromEl = document.getElementById("dateFrom") as HTMLInputElement;
-                              const toEl = document.getElementById("dateTo") as HTMLInputElement;
-                              if (!fromEl?.value || !toEl?.value) return;
-                              
-                              const start = new Date(fromEl.value + "T00:00:00");
-                              const end = new Date(toEl.value + "T00:00:00");
-                              
-                              const newDates: {date: string; capacity: number}[] = [];
-                              const current = new Date(start);
-                              while (current <= end) {
-                                const year = current.getFullYear();
-                                const month = String(current.getMonth() + 1).padStart(2, "0");
-                                const day = String(current.getDate()).padStart(2, "0");
-                                const dateStr = `${year}-${month}-${day}`;
-                                if (!tourDates.find(td => td.date === dateStr)) {
-                                  newDates.push({ date: dateStr, capacity: 20 });
-                                }
-                                current.setDate(current.getDate() + 1);
-                              }
-                              
-                              const merged = [...tourDates, ...newDates];
-                              merged.sort((a, b) => a.date.localeCompare(b.date));
-                              setTourDates(merged);
-                              fromEl.value = "";
-                              toEl.value = "";
-                            }}
-                            data-testid="button-add-date-range"
-                          >
-                            <Plus className="w-3 h-3 mr-1" /> Dodaj
-                          </Button>
-                        </div>
+                    {tourDates.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
+                        <span className="text-white text-sm font-medium">{tourDates.length} dni wybranych</span>
+                        <Button 
+                          type="button" 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-red-400 hover:text-red-300 h-6 text-xs"
+                          onClick={() => setTourDates([])}
+                        >
+                          Wyczyść wszystko
+                        </Button>
                       </div>
-                      
-                      {tourDates.length > 0 && (
-                        <div className="pt-3 border-t border-white/10">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-white text-sm font-medium">{tourDates.length} dni wybranych</span>
-                            <Button 
-                              type="button" 
-                              variant="ghost" 
-                              size="sm" 
-                              className="text-red-400 hover:text-red-300 h-6 text-xs"
-                              onClick={() => setTourDates([])}
-                            >
-                              Wyczyść
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    )}
                   </div>
                 </CollapsibleContent>
               </Collapsible>
