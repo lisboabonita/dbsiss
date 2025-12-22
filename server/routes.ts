@@ -292,7 +292,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!query || query.length < 3) {
         return res.json({ features: [] });
       }
-      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=pl`);
+      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`);
       const data = await response.json();
       res.json(data);
     } catch (error) {
