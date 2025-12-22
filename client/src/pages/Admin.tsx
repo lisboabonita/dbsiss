@@ -213,7 +213,7 @@ export default function Admin() {
 
   const menuItems = [
     { id: "tours" as AdminSection, label: "Wycieczki", icon: MapPin },
-    { id: "calendar" as AdminSection, label: "Kalendarz", icon: Calendar },
+    { id: "calendar" as AdminSection, label: "Kalendarz", icon: CalendarIcon },
     { id: "reservations" as AdminSection, label: "Rezerwacje", icon: ClipboardList },
     { id: "analytics" as AdminSection, label: "Statystyki", icon: BarChart3 },
     { id: "media" as AdminSection, label: "Zdjęcia", icon: ImageIcon },
