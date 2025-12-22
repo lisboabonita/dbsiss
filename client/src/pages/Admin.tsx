@@ -14,7 +14,8 @@ import {
   Image as ImageIcon, Euro, Clock, BarChart3, Settings,
   MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail
 } from "lucide-react";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint } from "@shared/schema";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 type AdminSection = "tours" | "analytics" | "media" | "content";
 
@@ -180,10 +181,22 @@ export default function Admin() {
 }
 
 // Tours Section Component
+interface PointFormData {
+  name: string;
+  namePl: string;
+  latitude: string;
+  longitude: string;
+  isMeetingPoint: boolean;
+}
+
 function ToursSection({ token }: { token: string }) {
   const { toast } = useToast();
   const [editingTour, setEditingTour] = useState<Tour | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [pointsOpen, setPointsOpen] = useState(true);
+  const [points, setPoints] = useState<PointFormData[]>([
+    { name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }
+  ]);
   const [formData, setFormData] = useState({
     title: "",
     titlePl: "",
@@ -206,6 +219,25 @@ function ToursSection({ token }: { token: string }) {
     queryKey: ["/api/tours"],
   });
 
+  const savePoints = async (tourId: number) => {
+    const validPoints = points.filter(p => p.name && p.latitude && p.longitude);
+    if (validPoints.length > 0) {
+      await fetch(`/api/admin/tours/${tourId}/points`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          points: validPoints.map(p => ({
+            name: p.name,
+            namePl: p.namePl || null,
+            latitude: parseFloat(p.latitude),
+            longitude: parseFloat(p.longitude),
+            isMeetingPoint: p.isMeetingPoint,
+          }))
+        }),
+      });
+    }
+  };
+
   const createTourMutation = useMutation({
     mutationFn: async (tour: typeof formData) => {
       const res = await fetch("/api/admin/tours", {
@@ -216,7 +248,8 @@ function ToursSection({ token }: { token: string }) {
       if (!res.ok) throw new Error("Failed");
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: async (newTour: Tour) => {
+      await savePoints(newTour.id);
       queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
       resetForm();
       toast({ title: "Wycieczka utworzona" });
@@ -232,9 +265,10 @@ function ToursSection({ token }: { token: string }) {
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Failed");
-      return res.json();
+      return { id, ...(await res.json()) };
     },
-    onSuccess: () => {
+    onSuccess: async (result: Tour) => {
+      await savePoints(result.id);
       queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
       resetForm();
       toast({ title: "Zaktualizowano" });
@@ -284,11 +318,12 @@ function ToursSection({ token }: { token: string }) {
       images: [], rating: 5, onSale: false, featured: false,
       latitude: null, longitude: null, locationName: "",
     });
+    setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
     setEditingTour(null);
     setIsCreating(false);
   };
 
-  const handleEdit = (tour: Tour) => {
+  const handleEdit = async (tour: Tour) => {
     setEditingTour(tour);
     setIsCreating(true);
     setFormData({
@@ -308,6 +343,24 @@ function ToursSection({ token }: { token: string }) {
       longitude: tour.longitude || null,
       locationName: tour.locationName || "",
     });
+    
+    try {
+      const res = await fetch(`/api/tours/${tour.id}`);
+      const data = await res.json();
+      if (data.points && data.points.length > 0) {
+        setPoints(data.points.map((p: TourPoint) => ({
+          name: p.name,
+          namePl: p.namePl || "",
+          latitude: String(p.latitude),
+          longitude: String(p.longitude),
+          isMeetingPoint: p.isMeetingPoint || false,
+        })));
+      } else {
+        setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
+      }
+    } catch {
+      setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -414,6 +467,97 @@ function ToursSection({ token }: { token: string }) {
                     className="bg-white/10 border-white/20 text-white text-sm" data-testid="input-tour-lng" />
                 </div>
               </div>
+
+              <Collapsible open={pointsOpen} onOpenChange={setPointsOpen} className="border border-white/20 rounded-lg p-3">
+                <CollapsibleTrigger className="flex items-center justify-between w-full text-white/80 hover:text-white">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4" />
+                    <span className="font-medium">PUNKTY TRASY ({points.length})</span>
+                  </div>
+                  <ChevronRight className={`w-4 h-4 transition-transform ${pointsOpen ? "rotate-90" : ""}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3 space-y-3">
+                  {points.map((point, idx) => (
+                    <div key={idx} className="bg-white/5 rounded-lg p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/60 text-sm">
+                          {point.isMeetingPoint ? "📍 Punkt spotkania" : `Punkt ${idx + 1}`}
+                        </span>
+                        {!point.isMeetingPoint && (
+                          <button type="button" onClick={() => {
+                            const newPoints = points.filter((_, i) => i !== idx);
+                            setPoints(newPoints);
+                          }} className="text-red-400 hover:text-red-300">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input 
+                          placeholder="Nazwa (EN)" 
+                          value={point.name}
+                          onChange={(e) => {
+                            const newPoints = [...points];
+                            newPoints[idx].name = e.target.value;
+                            setPoints(newPoints);
+                          }}
+                          className="bg-white/10 border-white/20 text-white text-sm"
+                          data-testid={`input-point-name-${idx}`}
+                        />
+                        <Input 
+                          placeholder="Nazwa (PL)" 
+                          value={point.namePl}
+                          onChange={(e) => {
+                            const newPoints = [...points];
+                            newPoints[idx].namePl = e.target.value;
+                            setPoints(newPoints);
+                          }}
+                          className="bg-white/10 border-white/20 text-white text-sm"
+                          data-testid={`input-point-name-pl-${idx}`}
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input 
+                          type="number" 
+                          step="0.0001"
+                          placeholder="Szerokość (lat)" 
+                          value={point.latitude}
+                          onChange={(e) => {
+                            const newPoints = [...points];
+                            newPoints[idx].latitude = e.target.value;
+                            setPoints(newPoints);
+                          }}
+                          className="bg-white/10 border-white/20 text-white text-sm"
+                          data-testid={`input-point-lat-${idx}`}
+                        />
+                        <Input 
+                          type="number" 
+                          step="0.0001"
+                          placeholder="Długość (lng)" 
+                          value={point.longitude}
+                          onChange={(e) => {
+                            const newPoints = [...points];
+                            newPoints[idx].longitude = e.target.value;
+                            setPoints(newPoints);
+                          }}
+                          className="bg-white/10 border-white/20 text-white text-sm"
+                          data-testid={`input-point-lng-${idx}`}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full border-dashed border-white/30 text-white/70 hover:text-white hover:bg-white/10"
+                    onClick={() => setPoints([...points, { name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: false }])}
+                    data-testid="button-add-point"
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> Dodaj punkt
+                  </Button>
+                </CollapsibleContent>
+              </Collapsible>
 
               <div className="flex items-center justify-between">
                 <Label className="text-white/80">Promocja</Label>
