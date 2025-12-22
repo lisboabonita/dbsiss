@@ -54,6 +54,7 @@ export interface IStorage {
   createTourDate(date: InsertTourDate): Promise<TourDate>;
   updateTourDate(id: number, date: Partial<InsertTourDate>): Promise<TourDate | undefined>;
   deleteTourDate(id: number): Promise<boolean>;
+  deleteTourDatesByTourId(tourId: number): Promise<boolean>;
   
   getAllBookings(): Promise<Booking[]>;
   getBookingsByTour(tourId: number): Promise<Booking[]>;
@@ -284,6 +285,11 @@ export class DatabaseStorage implements IStorage {
   async deleteTourDate(id: number): Promise<boolean> {
     const result = await db.delete(tourDates).where(eq(tourDates.id, id)).returning();
     return result.length > 0;
+  }
+
+  async deleteTourDatesByTourId(tourId: number): Promise<boolean> {
+    await db.delete(tourDates).where(eq(tourDates.tourId, tourId));
+    return true;
   }
 
   async getAllBookings(): Promise<Booking[]> {
