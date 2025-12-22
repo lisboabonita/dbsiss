@@ -1,12 +1,16 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ImagePlus, Clock, Euro, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { ArrowLeft, ImagePlus, Clock, Euro, MapPin, ChevronLeft, ChevronRight, Calendar, Users, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/LanguageContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
-import type { Tour, TourPoint } from "@shared/schema";
+import type { Tour, TourPoint, TourDate } from "@shared/schema";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -149,6 +153,241 @@ function ImageGallery({ images, title }: { images: string[]; title: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function BookingSection({ tourId, tourTitle }: { tourId: number; tourTitle: string }) {
+  const { t, language } = useLanguage();
+  const { toast } = useToast();
+  const [selectedDate, setSelectedDate] = useState<TourDate | null>(null);
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    partySize: 1,
+    notes: "",
+  });
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+
+  const { data: tourDates = [], isLoading } = useQuery<TourDate[]>({
+    queryKey: ["/api/tours", tourId, "dates"],
+    queryFn: async () => {
+      const res = await fetch(`/api/tours/${tourId}/dates`);
+      return res.json();
+    },
+  });
+
+  const createBookingMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tourId,
+          tourDateId: selectedDate?.id || null,
+          ...formData,
+          language,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      setBookingSuccess(true);
+      toast({ title: t.booking.form.success });
+    },
+    onError: () => {
+      toast({ title: t.booking.form.error, variant: "destructive" });
+    },
+  });
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const options: Intl.DateTimeFormatOptions = { 
+      weekday: "long", 
+      year: "numeric", 
+      month: "long", 
+      day: "numeric" 
+    };
+    const locale = language === "pl" ? "pl-PL" : language === "es" ? "es-ES" : language === "pt" ? "pt-PT" : "en-US";
+    return date.toLocaleDateString(locale, options);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (tourDates.length > 0 && !selectedDate) {
+      const errorMsg = language === "pl" ? "Proszę wybrać datę" :
+        language === "es" ? "Por favor seleccione una fecha" :
+        language === "pt" ? "Por favor selecione uma data" : "Please select a date";
+      toast({ title: errorMsg, variant: "destructive" });
+      return;
+    }
+    if (!formData.firstName || !formData.lastName || !formData.email || !formData.phone) {
+      const errorMsg = language === "pl" ? "Proszę wypełnić wszystkie wymagane pola" :
+        language === "es" ? "Por favor complete todos los campos requeridos" :
+        language === "pt" ? "Por favor preencha todos os campos obrigatórios" : "Please fill in all required fields";
+      toast({ title: errorMsg, variant: "destructive" });
+      return;
+    }
+    if (selectedDate) {
+      const spotsLeft = (selectedDate.capacity || 20) - (selectedDate.bookedCount || 0);
+      if (formData.partySize > spotsLeft) {
+        const errorMsg = language === "pl" ? `Dostępne tylko ${spotsLeft} miejsc` :
+          language === "es" ? `Solo ${spotsLeft} plazas disponibles` :
+          language === "pt" ? `Apenas ${spotsLeft} lugares disponíveis` : `Only ${spotsLeft} spots available`;
+        toast({ title: errorMsg, variant: "destructive" });
+        return;
+      }
+    }
+    createBookingMutation.mutate();
+  };
+
+  if (bookingSuccess) {
+    return (
+      <div className="p-8 rounded-xl bg-green-500/10 border border-green-500/30 text-center">
+        <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-8 h-8 text-green-400" />
+        </div>
+        <h3 className="text-xl font-semibold text-white mb-2">{t.booking.form.success}</h3>
+        <p className="text-white/70">{tourTitle}</p>
+        {selectedDate && <p className="text-primary mt-2">{formatDate(selectedDate.availableDate)}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10">
+      <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+        <Calendar className="w-5 h-5 text-primary" />
+        {t.booking.form.title}
+      </h3>
+
+      {tourDates.length > 0 && (
+        <div className="mb-6">
+          <Label className="text-white/80 mb-3 block">{t.booking.selectDate}</Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {isLoading ? (
+              <div className="col-span-2 text-center py-4">
+                <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
+              </div>
+            ) : (
+              tourDates.map((td) => {
+                const spotsLeft = (td.capacity || 20) - (td.bookedCount || 0);
+                if (spotsLeft <= 0) return null;
+                return (
+                  <button
+                    key={td.id}
+                    type="button"
+                    onClick={() => setSelectedDate(td)}
+                    className={`p-3 rounded-lg border text-left transition-all ${
+                      selectedDate?.id === td.id
+                        ? "bg-primary/20 border-primary"
+                        : "bg-white/5 border-white/20 hover:bg-white/10"
+                    }`}
+                    data-testid={`select-date-${td.id}`}
+                  >
+                    <span className="text-white font-medium text-sm">{formatDate(td.availableDate)}</span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Users className="w-3 h-3 text-white/50" />
+                      <span className={`text-xs ${spotsLeft > 5 ? "text-green-400" : "text-yellow-400"}`}>
+                        {spotsLeft} {t.booking.availableSpots}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-white/80">{t.booking.form.firstName} *</Label>
+            <Input
+              value={formData.firstName}
+              onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+              className="bg-white/10 border-white/20 text-white"
+              required
+              data-testid="input-booking-firstname"
+            />
+          </div>
+          <div>
+            <Label className="text-white/80">{t.booking.form.lastName} *</Label>
+            <Input
+              value={formData.lastName}
+              onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+              className="bg-white/10 border-white/20 text-white"
+              required
+              data-testid="input-booking-lastname"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label className="text-white/80">{t.booking.form.email} *</Label>
+            <Input
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              className="bg-white/10 border-white/20 text-white"
+              required
+              data-testid="input-booking-email"
+            />
+          </div>
+          <div>
+            <Label className="text-white/80">{t.booking.form.phone} *</Label>
+            <Input
+              type="tel"
+              value={formData.phone}
+              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+              className="bg-white/10 border-white/20 text-white"
+              required
+              data-testid="input-booking-phone"
+            />
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-white/80">{t.booking.form.partySize}</Label>
+          <Input
+            type="number"
+            min={1}
+            max={selectedDate ? (selectedDate.capacity || 20) - (selectedDate.bookedCount || 0) : 20}
+            value={formData.partySize}
+            onChange={(e) => setFormData({ ...formData, partySize: parseInt(e.target.value) || 1 })}
+            className="bg-white/10 border-white/20 text-white w-24"
+            data-testid="input-booking-partysize"
+          />
+        </div>
+
+        <div>
+          <Label className="text-white/80">{t.booking.form.notes}</Label>
+          <Textarea
+            value={formData.notes}
+            onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+            className="bg-white/10 border-white/20 text-white min-h-[80px]"
+            data-testid="input-booking-notes"
+          />
+        </div>
+
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full py-6 text-lg"
+          disabled={createBookingMutation.isPending}
+          data-testid="button-submit-booking"
+        >
+          {createBookingMutation.isPending ? (
+            <Loader2 className="w-5 h-5 animate-spin mr-2" />
+          ) : null}
+          {t.booking.form.submit}
+        </Button>
+      </form>
     </div>
   );
 }
@@ -352,14 +591,7 @@ export default function Tours() {
                 </div>
               )}
 
-              <Button 
-                size="lg" 
-                className="w-full py-6 text-lg"
-                onClick={() => window.open(`mailto:lisboabonitatours@gmail.com?subject=${language === 'pl' ? 'Zapytanie' : 'Inquiry'}: ${getTitle(selectedTour)}`, '_blank')}
-                data-testid="button-book-tour-detail"
-              >
-                {t.tours.bookNow}
-              </Button>
+              <BookingSection tourId={selectedTour.id} tourTitle={getTitle(selectedTour)} />
             </div>
           ) : (
             <>

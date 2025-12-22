@@ -2,6 +2,19 @@ import { pgTable, text, integer, boolean, serial, real, timestamp, date } from "
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const countries = pgTable("countries", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  namePl: text("name_pl"),
+  nameEs: text("name_es"),
+  namePt: text("name_pt"),
+  flagEmoji: text("flag_emoji").notNull().default("🌍"),
+  defaultLanguage: text("default_language").notNull().default("en"),
+  isActive: boolean("is_active").default(true),
+  orderIndex: integer("order_index").notNull().default(0),
+});
+
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),
   key: text("key").notNull().unique(),
@@ -30,6 +43,7 @@ export const visitMetrics = pgTable("visit_metrics", {
 
 export const tours = pgTable("tours", {
   id: serial("id").primaryKey(),
+  countryId: integer("country_id"),
   title: text("title").notNull(),
   titlePl: text("title_pl"),
   titleEs: text("title_es"),
@@ -100,6 +114,7 @@ export const bookings = pgTable("bookings", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const insertCountrySchema = createInsertSchema(countries).omit({ id: true });
 export const insertTourSchema = createInsertSchema(tours).omit({ id: true });
 export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true });
 export const insertSiteSettingSchema = createInsertSchema(siteSettings).omit({ id: true });
@@ -109,6 +124,8 @@ export const insertTourPointSchema = createInsertSchema(tourPoints).omit({ id: t
 export const insertTourDateSchema = createInsertSchema(tourDates).omit({ id: true });
 export const insertBookingSchema = createInsertSchema(bookings).omit({ id: true, createdAt: true });
 
+export type Country = typeof countries.$inferSelect;
+export type InsertCountry = z.infer<typeof insertCountrySchema>;
 export type Tour = typeof tours.$inferSelect;
 export type InsertTour = z.infer<typeof insertTourSchema>;
 export type AdminUser = typeof adminUsers.$inferSelect;

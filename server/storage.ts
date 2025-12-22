@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { 
-  tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings,
+  countries, tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings,
+  type Country, type InsertCountry,
   type Tour, type InsertTour, type AdminUser, type InsertAdminUser,
   type SiteSetting, type InsertSiteSetting,
   type HomepageMedia, type InsertHomepageMedia,
@@ -12,7 +13,16 @@ import {
 import { eq, sql, asc, desc, and, gte } from "drizzle-orm";
 
 export interface IStorage {
+  getAllCountries(): Promise<Country[]>;
+  getActiveCountries(): Promise<Country[]>;
+  getCountry(id: number): Promise<Country | undefined>;
+  getCountryByCode(code: string): Promise<Country | undefined>;
+  createCountry(country: InsertCountry): Promise<Country>;
+  updateCountry(id: number, country: Partial<InsertCountry>): Promise<Country | undefined>;
+  deleteCountry(id: number): Promise<boolean>;
+  
   getAllTours(): Promise<Tour[]>;
+  getToursByCountry(countryId: number): Promise<Tour[]>;
   getTour(id: number): Promise<Tour | undefined>;
   createTour(tour: InsertTour): Promise<Tour>;
   updateTour(id: number, tour: Partial<InsertTour>): Promise<Tour | undefined>;
@@ -55,8 +65,47 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  async getAllCountries(): Promise<Country[]> {
+    return await db.select().from(countries).orderBy(asc(countries.orderIndex));
+  }
+
+  async getActiveCountries(): Promise<Country[]> {
+    return await db.select().from(countries)
+      .where(eq(countries.isActive, true))
+      .orderBy(asc(countries.orderIndex));
+  }
+
+  async getCountry(id: number): Promise<Country | undefined> {
+    const result = await db.select().from(countries).where(eq(countries.id, id));
+    return result[0];
+  }
+
+  async getCountryByCode(code: string): Promise<Country | undefined> {
+    const result = await db.select().from(countries).where(eq(countries.code, code));
+    return result[0];
+  }
+
+  async createCountry(country: InsertCountry): Promise<Country> {
+    const result = await db.insert(countries).values(country).returning();
+    return result[0];
+  }
+
+  async updateCountry(id: number, country: Partial<InsertCountry>): Promise<Country | undefined> {
+    const result = await db.update(countries).set(country).where(eq(countries.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteCountry(id: number): Promise<boolean> {
+    const result = await db.delete(countries).where(eq(countries.id, id)).returning();
+    return result.length > 0;
+  }
+
   async getAllTours(): Promise<Tour[]> {
     return await db.select().from(tours);
+  }
+
+  async getToursByCountry(countryId: number): Promise<Tour[]> {
+    return await db.select().from(tours).where(eq(tours.countryId, countryId));
   }
 
   async getTour(id: number): Promise<Tour | undefined> {

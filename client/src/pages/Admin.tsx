@@ -1090,7 +1090,8 @@ function CalendarSection({ token }: { token: string }) {
       return res.json();
     },
     onSuccess: () => {
-      refetchDates();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tours", selectedTour, "dates"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tours", selectedTour, "dates"] });
       setNewDate("");
       toast({ title: "Termin dodany" });
     },
@@ -1106,7 +1107,8 @@ function CalendarSection({ token }: { token: string }) {
       return res.json();
     },
     onSuccess: () => {
-      refetchDates();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tours", selectedTour, "dates"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tours", selectedTour, "dates"] });
       toast({ title: "Termin usunięty" });
     },
   });
@@ -1261,7 +1263,7 @@ function ReservationsSection({ token }: { token: string }) {
       return res.json();
     },
     onSuccess: () => {
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/bookings"] });
       toast({ title: "Status zaktualizowany" });
     },
   });
@@ -1275,7 +1277,7 @@ function ReservationsSection({ token }: { token: string }) {
       return res.json();
     },
     onSuccess: () => {
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/bookings"] });
       toast({ title: "Rezerwacja usunięta" });
     },
   });

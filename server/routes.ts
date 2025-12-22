@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import express from "express";
-import { insertTourSchema, insertSiteSettingSchema, insertHomepageMediaSchema } from "@shared/schema";
+import { insertTourSchema, insertSiteSettingSchema, insertHomepageMediaSchema, insertCountrySchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -45,6 +45,86 @@ const adminAuth = (req: Request, res: Response, next: NextFunction) => {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/attached_assets", express.static("attached_assets"));
+
+  // Countries routes
+  app.get("/api/countries", async (_req, res) => {
+    try {
+      const countriesList = await storage.getActiveCountries();
+      res.json(countriesList);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch countries" });
+    }
+  });
+
+  app.get("/api/countries/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const country = await storage.getCountry(id);
+      if (!country) {
+        return res.status(404).json({ error: "Country not found" });
+      }
+      res.json(country);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch country" });
+    }
+  });
+
+  app.get("/api/countries/:id/tours", async (req, res) => {
+    try {
+      const countryId = parseInt(req.params.id);
+      const tours = await storage.getToursByCountry(countryId);
+      res.json(tours);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tours" });
+    }
+  });
+
+  app.get("/api/admin/countries", adminAuth, async (_req, res) => {
+    try {
+      const countriesList = await storage.getAllCountries();
+      res.json(countriesList);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch countries" });
+    }
+  });
+
+  app.post("/api/admin/countries", adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertCountrySchema.parse(req.body);
+      const country = await storage.createCountry(validatedData);
+      res.status(201).json(country);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid country data" });
+    }
+  });
+
+  app.patch("/api/admin/countries/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const partialSchema = insertCountrySchema.partial();
+      const validatedData = partialSchema.parse(req.body);
+      const country = await storage.updateCountry(id, validatedData);
+      if (!country) {
+        return res.status(404).json({ error: "Country not found" });
+      }
+      res.json(country);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update country" });
+    }
+  });
+
+  app.delete("/api/admin/countries/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteCountry(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Country not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete country" });
+    }
+  });
 
   app.get("/api/tours", async (_req, res) => {
     try {
