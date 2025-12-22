@@ -15,7 +15,7 @@ import {
   MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search,
   Calendar, ClipboardList, Users, Check, XCircle
 } from "lucide-react";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking, Country } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -302,12 +302,21 @@ interface PointFormData {
   isMeetingPoint: boolean;
 }
 
+const LANGUAGE_OPTIONS = [
+  { code: "pl", name: "Polski", flag: "🇵🇱" },
+  { code: "en", name: "English", flag: "🇬🇧" },
+  { code: "es", name: "Español", flag: "🇪🇸" },
+  { code: "pt", name: "Português", flag: "🇵🇹" },
+];
+
 function ToursSection({ token }: { token: string }) {
   const { toast } = useToast();
   const [editingTour, setEditingTour] = useState<Tour | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [selectedCountryId, setSelectedCountryId] = useState<number | null>(null);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("pl");
   const [pointsOpen, setPointsOpen] = useState(true);
+  const [datesOpen, setDatesOpen] = useState(false);
+  const [tourDates, setTourDates] = useState<{date: string; capacity: number}[]>([]);
   const [points, setPoints] = useState<PointFormData[]>([
     { name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }
   ]);
@@ -327,29 +336,17 @@ function ToursSection({ token }: { token: string }) {
     latitude: null as number | null,
     longitude: null as number | null,
     locationName: "",
-    countryId: null as number | null,
+    primaryLanguage: "pl",
   });
 
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],
   });
 
-  const { data: countries = [] } = useQuery<Country[]>({
-    queryKey: ["/api/admin/countries"],
-    queryFn: async () => {
-      const res = await fetch("/api/admin/countries", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return res.json();
-    },
-  });
-
-  const toursByCountry = countries.reduce((acc, country) => {
-    acc[country.id] = tours.filter(t => t.countryId === country.id);
+  const toursByLanguage = LANGUAGE_OPTIONS.reduce((acc, lang) => {
+    acc[lang.code] = tours.filter(t => t.primaryLanguage === lang.code);
     return acc;
-  }, {} as Record<number, Tour[]>);
-
-  const toursWithoutCountry = tours.filter(t => !t.countryId);
+  }, {} as Record<string, Tour[]>);
 
   const savePoints = async (tourId: number) => {
     const validPoints = points.filter(p => p.name && p.latitude && p.longitude);
@@ -382,6 +379,7 @@ function ToursSection({ token }: { token: string }) {
     },
     onSuccess: async (newTour: Tour) => {
       await savePoints(newTour.id);
+      await saveTourDates(newTour.id);
       queryClient.invalidateQueries({ queryKey: ["/api/tours"] });
       resetForm();
       toast({ title: "Wycieczka utworzona" });
@@ -443,29 +441,43 @@ function ToursSection({ token }: { token: string }) {
     onError: () => toast({ title: "Błąd przesyłania", variant: "destructive" }),
   });
 
+  const saveTourDates = async (tourId: number) => {
+    for (const td of tourDates) {
+      if (td.date) {
+        await fetch("/api/admin/tour-dates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ tourId, availableDate: td.date, capacity: td.capacity || 20 }),
+        });
+      }
+    }
+  };
+
   const resetForm = () => {
     setFormData({
       title: "", titlePl: "", description: "", descriptionPl: "",
       price: 0, originalPrice: 0, duration: "", category: "Van Tours",
       images: [], rating: 5, onSale: false, featured: false,
       latitude: null, longitude: null, locationName: "",
-      countryId: selectedCountryId,
+      primaryLanguage: selectedLanguage,
     });
     setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
+    setTourDates([]);
     setEditingTour(null);
     setIsCreating(false);
   };
 
-  const startCreatingTour = (countryId: number | null) => {
-    setSelectedCountryId(countryId);
-    setFormData(prev => ({ ...prev, countryId }));
+  const startCreatingTour = (lang: string) => {
+    setSelectedLanguage(lang);
+    setFormData(prev => ({ ...prev, primaryLanguage: lang }));
+    setTourDates([]);
     setIsCreating(true);
   };
 
   const handleEdit = async (tour: Tour) => {
     setEditingTour(tour);
     setIsCreating(true);
-    setSelectedCountryId(tour.countryId || null);
+    setSelectedLanguage(tour.primaryLanguage || "en");
     setFormData({
       title: tour.title,
       titlePl: tour.titlePl || "",
@@ -482,7 +494,7 @@ function ToursSection({ token }: { token: string }) {
       latitude: tour.latitude || null,
       longitude: tour.longitude || null,
       locationName: tour.locationName || "",
-      countryId: tour.countryId || null,
+      primaryLanguage: tour.primaryLanguage || "en",
     });
     
     try {
@@ -499,8 +511,20 @@ function ToursSection({ token }: { token: string }) {
       } else {
         setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
       }
+      
+      const datesRes = await fetch(`/api/tour-dates/${tour.id}`);
+      const datesData = await datesRes.json();
+      if (datesData && datesData.length > 0) {
+        setTourDates(datesData.map((d: TourDate) => ({
+          date: d.availableDate,
+          capacity: d.capacity || 20,
+        })));
+      } else {
+        setTourDates([]);
+      }
     } catch {
       setPoints([{ name: "", namePl: "", latitude: "", longitude: "", isMeetingPoint: true }]);
+      setTourDates([]);
     }
   };
 
@@ -589,18 +613,18 @@ function ToursSection({ token }: { token: string }) {
               </div>
 
               <div>
-                <Label className="text-white/80 flex items-center gap-2"><Globe className="w-4 h-4" /> Kraj</Label>
+                <Label className="text-white/80 flex items-center gap-2"><Globe className="w-4 h-4" /> Język wycieczki</Label>
                 <Select
-                  value={formData.countryId?.toString() || ""}
-                  onValueChange={(v) => setFormData({ ...formData, countryId: v ? parseInt(v) : null })}
+                  value={formData.primaryLanguage}
+                  onValueChange={(v) => setFormData({ ...formData, primaryLanguage: v })}
                 >
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white" data-testid="select-tour-country">
-                    <SelectValue placeholder="Wybierz kraj" />
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white" data-testid="select-tour-language">
+                    <SelectValue placeholder="Wybierz język" />
                   </SelectTrigger>
                   <SelectContent>
-                    {countries.map((country) => (
-                      <SelectItem key={country.id} value={country.id.toString()}>
-                        {country.flagEmoji} {country.name}
+                    {LANGUAGE_OPTIONS.map((lang) => (
+                      <SelectItem key={lang.code} value={lang.code}>
+                        {lang.flag} {lang.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -730,6 +754,62 @@ function ToursSection({ token }: { token: string }) {
                 </CollapsibleContent>
               </Collapsible>
 
+              <Collapsible open={datesOpen} onOpenChange={setDatesOpen} className="border border-white/20 rounded-lg p-3">
+                <CollapsibleTrigger className="flex items-center justify-between w-full text-white/80 hover:text-white">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    <span className="font-medium">KALENDARZ DOSTĘPNOŚCI ({tourDates.length})</span>
+                  </div>
+                  <ChevronRight className={`w-4 h-4 transition-transform ${datesOpen ? "rotate-90" : ""}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-3 space-y-3">
+                  {tourDates.map((td, idx) => (
+                    <div key={idx} className="bg-white/5 rounded-lg p-3 flex items-center gap-3">
+                      <Input 
+                        type="date"
+                        value={td.date}
+                        onChange={(e) => {
+                          const newDates = [...tourDates];
+                          newDates[idx].date = e.target.value;
+                          setTourDates(newDates);
+                        }}
+                        className="bg-white/10 border-white/20 text-white flex-1"
+                        data-testid={`input-date-${idx}`}
+                      />
+                      <Input 
+                        type="number"
+                        placeholder="Pojemność"
+                        value={td.capacity || ""}
+                        onChange={(e) => {
+                          const newDates = [...tourDates];
+                          newDates[idx].capacity = parseInt(e.target.value) || 20;
+                          setTourDates(newDates);
+                        }}
+                        className="bg-white/10 border-white/20 text-white w-24"
+                        data-testid={`input-capacity-${idx}`}
+                      />
+                      <button 
+                        type="button" 
+                        onClick={() => setTourDates(tourDates.filter((_, i) => i !== idx))}
+                        className="text-red-400 hover:text-red-300"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full border-dashed border-white/30 text-white/70 hover:text-white hover:bg-white/10"
+                    onClick={() => setTourDates([...tourDates, { date: "", capacity: 20 }])}
+                    data-testid="button-add-date"
+                  >
+                    <Plus className="w-4 h-4 mr-2" /> Dodaj termin
+                  </Button>
+                </CollapsibleContent>
+              </Collapsible>
+
               <div className="flex items-center justify-between">
                 <Label className="text-white/80">Promocja</Label>
                 <Switch checked={formData.onSale} onCheckedChange={(v) => setFormData({ ...formData, onSale: v })} />
@@ -830,26 +910,21 @@ function ToursSection({ token }: { token: string }) {
         <div className="text-center py-12">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
         </div>
-      ) : countries.length === 0 ? (
-        <Card className="p-12 bg-white/10 border-white/20 text-center">
-          <Globe className="w-12 h-12 text-white/30 mx-auto mb-4" />
-          <p className="text-white/60 mb-4">Najpierw dodaj kraje w sekcji Treści</p>
-        </Card>
       ) : (
-        <Accordion type="multiple" className="space-y-4">
-          {countries.map((country) => (
+        <Accordion type="multiple" defaultValue={["lang-pl"]} className="space-y-4">
+          {LANGUAGE_OPTIONS.map((lang) => (
             <AccordionItem 
-              key={country.id} 
-              value={`country-${country.id}`}
+              key={lang.code} 
+              value={`lang-${lang.code}`}
               className="bg-white/10 border-white/20 rounded-lg overflow-hidden"
-              data-testid={`accordion-country-${country.id}`}
+              data-testid={`accordion-language-${lang.code}`}
             >
               <AccordionTrigger className="px-4 py-3 hover:bg-white/5 text-white">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{country.flagEmoji}</span>
-                  <span className="font-semibold">{country.name}</span>
+                  <span className="text-2xl">{lang.flag}</span>
+                  <span className="font-semibold">{lang.name}</span>
                   <span className="text-white/50 text-sm">
-                    ({toursByCountry[country.id]?.length || 0} wycieczek)
+                    ({toursByLanguage[lang.code]?.length || 0} wycieczek)
                   </span>
                 </div>
               </AccordionTrigger>
@@ -857,45 +932,22 @@ function ToursSection({ token }: { token: string }) {
                 <div className="mb-4">
                   <Button 
                     size="sm" 
-                    onClick={() => startCreatingTour(country.id)}
-                    data-testid={`button-add-tour-${country.id}`}
+                    onClick={() => startCreatingTour(lang.code)}
+                    data-testid={`button-add-tour-${lang.code}`}
                   >
-                    <Plus className="w-4 h-4 mr-2" /> Dodaj wycieczkę do {country.name}
+                    <Plus className="w-4 h-4 mr-2" /> Dodaj wycieczkę ({lang.name})
                   </Button>
                 </div>
-                {toursByCountry[country.id]?.length > 0 ? (
+                {toursByLanguage[lang.code]?.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {toursByCountry[country.id].map(renderTourCard)}
+                    {toursByLanguage[lang.code].map(renderTourCard)}
                   </div>
                 ) : (
-                  <p className="text-white/50 text-sm py-4">Brak wycieczek w tym kraju</p>
+                  <p className="text-white/50 text-sm py-4">Brak wycieczek w tym języku</p>
                 )}
               </AccordionContent>
             </AccordionItem>
           ))}
-
-          {toursWithoutCountry.length > 0 && (
-            <AccordionItem 
-              value="no-country"
-              className="bg-white/10 border-white/20 rounded-lg overflow-hidden"
-              data-testid="accordion-country-none"
-            >
-              <AccordionTrigger className="px-4 py-3 hover:bg-white/5 text-white">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">🌍</span>
-                  <span className="font-semibold">Bez przypisanego kraju</span>
-                  <span className="text-white/50 text-sm">
-                    ({toursWithoutCountry.length} wycieczek)
-                  </span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-4 pb-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {toursWithoutCountry.map(renderTourCard)}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
         </Accordion>
       )}
     </div>
