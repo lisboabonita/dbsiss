@@ -57,7 +57,7 @@ function LocationSearch({ onSelect, placeholder }: {
     }
     setIsLoading(true);
     try {
-      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=pl`);
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
       const data = await res.json();
       setResults(data.features || []);
       setIsOpen(true);

@@ -285,6 +285,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Geocoding proxy (to avoid CORS issues with Photon API)
+  app.get("/api/geocode", async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query || query.length < 3) {
+        return res.json({ features: [] });
+      }
+      const response = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=pl`);
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Geocoding error:", error);
+      res.status(500).json({ error: "Failed to geocode", features: [] });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
