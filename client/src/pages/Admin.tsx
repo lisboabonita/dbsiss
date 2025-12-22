@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
@@ -587,74 +588,79 @@ function AnalyticsSection({ token }: { token: string }) {
       </div>
 
       <Card className="p-6 bg-white/10 border-white/20">
-        <h3 className="text-lg font-semibold text-white mb-4">Odsłony wycieczek</h3>
-        {tours.length === 0 ? (
-          <p className="text-white/60 text-center py-4">Brak wycieczek</p>
-        ) : (
-          <div className="space-y-3">
-            {tours.map((tour) => (
-              <div key={tour.id} className="flex items-center justify-between py-2 border-b border-white/10">
-                <span className="text-white">{tour.title}</span>
-                <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-primary" />
-                  <span className="text-primary font-bold">{tourViewsById[tour.id] || 0}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      <Card className="p-6 bg-white/10 border-white/20">
         <h3 className="text-lg font-semibold text-white mb-4">Statystyki miesięczne</h3>
         {metrics.length === 0 ? (
           <p className="text-white/60 text-center py-8">Brak danych. Statystyki pojawią się po pierwszych odwiedzinach.</p>
         ) : (
-          <div className="space-y-2">
-            {(() => {
-              const monthlyData = metrics.reduce((acc, m) => {
-                const month = m.visitDate?.substring(0, 7) || "unknown";
-                if (!acc[month]) {
-                  acc[month] = { home: 0, tours: 0 };
-                }
-                if (m.pageType === "tour") {
-                  acc[month].tours += m.pageViews || 0;
-                } else {
-                  acc[month].home += m.pageViews || 0;
-                }
-                return acc;
-              }, {} as Record<string, { home: number; tours: number }>);
+          (() => {
+            const monthlyData = metrics.reduce((acc, m) => {
+              const month = m.visitDate?.substring(0, 7) || "unknown";
+              if (!acc[month]) {
+                acc[month] = { home: 0, tourViews: {} as Record<number, number> };
+              }
+              if (m.pageType === "tour" && m.tourId) {
+                acc[month].tourViews[m.tourId] = (acc[month].tourViews[m.tourId] || 0) + (m.pageViews || 0);
+              } else {
+                acc[month].home += m.pageViews || 0;
+              }
+              return acc;
+            }, {} as Record<string, { home: number; tourViews: Record<number, number> }>);
 
-              const monthNames: Record<string, string> = {
-                "01": "Styczeń", "02": "Luty", "03": "Marzec", "04": "Kwiecień",
-                "05": "Maj", "06": "Czerwiec", "07": "Lipiec", "08": "Sierpień",
-                "09": "Wrzesień", "10": "Październik", "11": "Listopad", "12": "Grudzień"
-              };
+            const monthNames: Record<string, string> = {
+              "01": "Styczeń", "02": "Luty", "03": "Marzec", "04": "Kwiecień",
+              "05": "Maj", "06": "Czerwiec", "07": "Lipiec", "08": "Sierpień",
+              "09": "Wrzesień", "10": "Październik", "11": "Listopad", "12": "Grudzień"
+            };
 
-              return Object.entries(monthlyData)
-                .sort(([a], [b]) => b.localeCompare(a))
-                .map(([month, data]) => {
+            const sortedMonths = Object.entries(monthlyData).sort(([a], [b]) => b.localeCompare(a));
+
+            return (
+              <Accordion type="multiple" defaultValue={[sortedMonths[0]?.[0]]} className="space-y-2">
+                {sortedMonths.map(([month, data]) => {
                   const [year, monthNum] = month.split("-");
                   const monthName = monthNames[monthNum] || monthNum;
+                  const tourTotal = Object.values(data.tourViews).reduce((sum, v) => sum + v, 0);
+                  const total = data.home + tourTotal;
+
                   return (
-                    <div key={month} className="flex items-center justify-between py-3 border-b border-white/10">
-                      <span className="text-white font-medium">{monthName} {year}</span>
-                      <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2">
-                          <Globe className="w-4 h-4 text-blue-400" />
-                          <span className="text-white">{data.home}</span>
+                    <AccordionItem key={month} value={month} className="border border-white/20 rounded-lg overflow-hidden">
+                      <AccordionTrigger className="px-4 py-3 hover:bg-white/5 [&[data-state=open]]:bg-white/5">
+                        <div className="flex items-center justify-between w-full pr-4">
+                          <span className="text-white font-semibold">{monthName} {year}</span>
+                          <span className="text-primary font-bold">{total} odsłon</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-green-400" />
-                          <span className="text-white">{data.tours}</span>
+                      </AccordionTrigger>
+                      <AccordionContent className="px-4 pb-4">
+                        <div className="space-y-2 pt-2">
+                          <div className="flex items-center justify-between py-2 px-3 bg-blue-500/10 rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <Globe className="w-4 h-4 text-blue-400" />
+                              <span className="text-white">Strona główna</span>
+                            </div>
+                            <span className="text-blue-400 font-bold">{data.home}</span>
+                          </div>
+                          
+                          {tours.length > 0 && (
+                            <div className="space-y-1">
+                              {tours.map((tour) => (
+                                <div key={tour.id} className="flex items-center justify-between py-2 px-3 bg-green-500/10 rounded-lg">
+                                  <div className="flex items-center gap-2">
+                                    <MapPin className="w-4 h-4 text-green-400" />
+                                    <span className="text-white text-sm">{tour.title}</span>
+                                  </div>
+                                  <span className="text-green-400 font-bold">{data.tourViews[tour.id] || 0}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <span className="text-primary font-bold">{data.home + data.tours} łącznie</span>
-                      </div>
-                    </div>
+                      </AccordionContent>
+                    </AccordionItem>
                   );
-                });
-            })()}
-          </div>
+                })}
+              </Accordion>
+            );
+          })()
         )}
       </Card>
     </div>
