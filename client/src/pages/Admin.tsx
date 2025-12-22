@@ -13,8 +13,9 @@ import {
   Plus, Pencil, Trash2, Upload, X, LogOut, Lock, 
   Image as ImageIcon, Euro, Clock, BarChart3, Settings,
   MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search,
-  Calendar, ClipboardList, Users, Check, XCircle
+  Calendar as CalendarIcon, ClipboardList, Users, Check, XCircle
 } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
 import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -757,56 +758,86 @@ function ToursSection({ token }: { token: string }) {
               <Collapsible open={datesOpen} onOpenChange={setDatesOpen} className="border border-white/20 rounded-lg p-3">
                 <CollapsibleTrigger className="flex items-center justify-between w-full text-white/80 hover:text-white">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    <span className="font-medium">KALENDARZ DOSTĘPNOŚCI ({tourDates.length})</span>
+                    <CalendarIcon className="w-4 h-4" />
+                    <span className="font-medium">KALENDARZ DOSTĘPNOŚCI ({tourDates.length} dni)</span>
                   </div>
                   <ChevronRight className={`w-4 h-4 transition-transform ${datesOpen ? "rotate-90" : ""}`} />
                 </CollapsibleTrigger>
-                <CollapsibleContent className="mt-3 space-y-3">
-                  {tourDates.map((td, idx) => (
-                    <div key={idx} className="bg-white/5 rounded-lg p-3 flex items-center gap-3">
-                      <Input 
-                        type="date"
-                        value={td.date}
-                        onChange={(e) => {
-                          const newDates = [...tourDates];
-                          newDates[idx].date = e.target.value;
+                <CollapsibleContent className="mt-3 space-y-4">
+                  <div className="flex flex-col lg:flex-row gap-4">
+                    <div className="bg-white/5 rounded-lg p-3">
+                      <p className="text-white/60 text-sm mb-2 text-center">Kliknij na dni, aby je włączyć/wyłączyć</p>
+                      <Calendar
+                        mode="multiple"
+                        selected={tourDates.map(td => new Date(td.date + "T00:00:00"))}
+                        onSelect={(dates) => {
+                          if (!dates) {
+                            setTourDates([]);
+                            return;
+                          }
+                          const newDates = dates.map(d => {
+                            const dateStr = d.toISOString().split("T")[0];
+                            const existing = tourDates.find(td => td.date === dateStr);
+                            return { date: dateStr, capacity: existing?.capacity || 20 };
+                          });
+                          newDates.sort((a, b) => a.date.localeCompare(b.date));
                           setTourDates(newDates);
                         }}
-                        className="bg-white/10 border-white/20 text-white flex-1"
-                        data-testid={`input-date-${idx}`}
-                      />
-                      <Input 
-                        type="number"
-                        placeholder="Pojemność"
-                        value={td.capacity || ""}
-                        onChange={(e) => {
-                          const newDates = [...tourDates];
-                          newDates[idx].capacity = parseInt(e.target.value) || 20;
-                          setTourDates(newDates);
+                        className="rounded-md border-0 bg-transparent text-white"
+                        classNames={{
+                          months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+                          month: "space-y-4",
+                          caption: "flex justify-center pt-1 relative items-center text-white",
+                          caption_label: "text-sm font-medium text-white",
+                          nav: "space-x-1 flex items-center",
+                          nav_button: "h-7 w-7 bg-white/10 border border-white/20 rounded hover:bg-white/20 inline-flex items-center justify-center text-white",
+                          nav_button_previous: "absolute left-1",
+                          nav_button_next: "absolute right-1",
+                          table: "w-full border-collapse space-y-1",
+                          head_row: "flex",
+                          head_cell: "text-white/50 rounded-md w-9 font-normal text-[0.8rem]",
+                          row: "flex w-full mt-2",
+                          cell: "h-9 w-9 text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
+                          day: "h-9 w-9 p-0 font-normal rounded-md hover:bg-white/20 text-white transition-colors",
+                          day_selected: "bg-primary text-white hover:bg-primary/80",
+                          day_today: "bg-white/20 text-white",
+                          day_outside: "text-white/30",
+                          day_disabled: "text-white/20",
                         }}
-                        className="bg-white/10 border-white/20 text-white w-24"
-                        data-testid={`input-capacity-${idx}`}
+                        disabled={{ before: new Date() }}
+                        numberOfMonths={1}
+                        data-testid="calendar-dates"
                       />
-                      <button 
-                        type="button" 
-                        onClick={() => setTourDates(tourDates.filter((_, i) => i !== idx))}
-                        className="text-red-400 hover:text-red-300"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
                     </div>
-                  ))}
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    size="sm"
-                    className="w-full border-dashed border-white/30 text-white/70 hover:text-white hover:bg-white/10"
-                    onClick={() => setTourDates([...tourDates, { date: "", capacity: 20 }])}
-                    data-testid="button-add-date"
-                  >
-                    <Plus className="w-4 h-4 mr-2" /> Dodaj termin
-                  </Button>
+                    
+                    {tourDates.length > 0 && (
+                      <div className="flex-1 bg-white/5 rounded-lg p-3">
+                        <p className="text-white/60 text-sm mb-3">Pojemność dla wybranych dat:</p>
+                        <div className="space-y-2 max-h-64 overflow-y-auto">
+                          {tourDates.map((td, idx) => (
+                            <div key={td.date} className="flex items-center gap-3 bg-white/5 rounded px-3 py-2">
+                              <span className="text-white text-sm flex-1">
+                                {new Date(td.date + "T00:00:00").toLocaleDateString("pl-PL", { weekday: "short", day: "numeric", month: "short" })}
+                              </span>
+                              <Input 
+                                type="number"
+                                min="1"
+                                value={td.capacity || ""}
+                                onChange={(e) => {
+                                  const newDates = [...tourDates];
+                                  newDates[idx].capacity = parseInt(e.target.value) || 20;
+                                  setTourDates(newDates);
+                                }}
+                                className="bg-white/10 border-white/20 text-white w-20 h-8 text-center"
+                                data-testid={`input-capacity-${idx}`}
+                              />
+                              <span className="text-white/50 text-xs">osób</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </CollapsibleContent>
               </Collapsible>
 
@@ -1352,7 +1383,7 @@ function CalendarSection({ token }: { token: string }) {
                     data-testid={`tour-date-${td.id}`}
                   >
                     <div className="flex items-center gap-4">
-                      <Calendar className="w-5 h-5 text-primary" />
+                      <CalendarIcon className="w-5 h-5 text-primary" />
                       <div>
                         <span className="text-white font-medium">{formatDate(td.availableDate)}</span>
                         <div className="flex items-center gap-3 mt-1">
