@@ -12,9 +12,10 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
   Plus, Pencil, Trash2, Upload, X, LogOut, Lock, 
   Image as ImageIcon, Euro, Clock, BarChart3, Settings,
-  MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search
+  MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search,
+  Calendar, ClipboardList, Users, Check, XCircle
 } from "lucide-react";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface PhotonFeature {
@@ -124,7 +125,7 @@ function LocationSearch({ onSelect, placeholder }: {
   );
 }
 
-type AdminSection = "tours" | "analytics" | "media" | "content";
+type AdminSection = "tours" | "calendar" | "reservations" | "analytics" | "media" | "content";
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -210,6 +211,8 @@ export default function Admin() {
 
   const menuItems = [
     { id: "tours" as AdminSection, label: "Wycieczki", icon: MapPin },
+    { id: "calendar" as AdminSection, label: "Kalendarz", icon: Calendar },
+    { id: "reservations" as AdminSection, label: "Rezerwacje", icon: ClipboardList },
     { id: "analytics" as AdminSection, label: "Statystyki", icon: BarChart3 },
     { id: "media" as AdminSection, label: "Zdjęcia", icon: ImageIcon },
     { id: "content" as AdminSection, label: "Treści", icon: Settings },
@@ -278,6 +281,8 @@ export default function Admin() {
 
         <div className="p-6">
           {activeSection === "tours" && <ToursSection token={token} />}
+          {activeSection === "calendar" && <CalendarSection token={token} />}
+          {activeSection === "reservations" && <ReservationsSection token={token} />}
           {activeSection === "analytics" && <AnalyticsSection token={token} />}
           {activeSection === "media" && <MediaSection token={token} />}
           {activeSection === "content" && <ContentSection token={token} />}
@@ -1048,6 +1053,351 @@ function MediaSection({ token }: { token: string }) {
             onChange={(e) => e.target.files?.[0] && uploadMediaMutation.mutate({ file: e.target.files[0], section })} />
         </label>
       </Card>
+    </div>
+  );
+}
+
+// Calendar Section Component
+function CalendarSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [selectedTour, setSelectedTour] = useState<number | null>(null);
+  const [newDate, setNewDate] = useState("");
+  const [newCapacity, setNewCapacity] = useState(20);
+
+  const { data: tours = [] } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
+
+  const { data: tourDates = [], refetch: refetchDates } = useQuery<TourDate[]>({
+    queryKey: ["/api/admin/tours", selectedTour, "dates"],
+    queryFn: async () => {
+      if (!selectedTour) return [];
+      const res = await fetch(`/api/admin/tours/${selectedTour}/dates`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+    enabled: !!selectedTour,
+  });
+
+  const createDateMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/admin/tours/${selectedTour}/dates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ availableDate: newDate, capacity: newCapacity }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchDates();
+      setNewDate("");
+      toast({ title: "Termin dodany" });
+    },
+    onError: () => toast({ title: "Błąd", variant: "destructive" }),
+  });
+
+  const deleteDateMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/admin/dates/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetchDates();
+      toast({ title: "Termin usunięty" });
+    },
+  });
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("pl-PL", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4">Wybierz wycieczkę</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {tours.map((tour) => (
+            <button
+              key={tour.id}
+              onClick={() => setSelectedTour(tour.id)}
+              className={`p-4 rounded-lg border text-left transition-all ${
+                selectedTour === tour.id
+                  ? "bg-primary/20 border-primary text-white"
+                  : "bg-white/5 border-white/20 text-white/80 hover:bg-white/10"
+              }`}
+              data-testid={`select-tour-${tour.id}`}
+            >
+              <span className="font-medium">{tour.title}</span>
+              <span className="block text-sm text-white/60 mt-1">{tour.category}</span>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {selectedTour && (
+        <Card className="p-6 bg-white/10 border-white/20">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-white">
+              Dostępne terminy: {tours.find(t => t.id === selectedTour)?.title}
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap gap-3 mb-6">
+            <div className="flex-1 min-w-[200px]">
+              <Label className="text-white/80">Data</Label>
+              <Input
+                type="date"
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                className="bg-white/10 border-white/20 text-white"
+                min={new Date().toISOString().split("T")[0]}
+                data-testid="input-new-date"
+              />
+            </div>
+            <div className="w-32">
+              <Label className="text-white/80">Pojemność</Label>
+              <Input
+                type="number"
+                value={newCapacity}
+                onChange={(e) => setNewCapacity(parseInt(e.target.value) || 20)}
+                className="bg-white/10 border-white/20 text-white"
+                min={1}
+                data-testid="input-capacity"
+              />
+            </div>
+            <div className="flex items-end">
+              <Button
+                onClick={() => createDateMutation.mutate()}
+                disabled={!newDate || createDateMutation.isPending}
+                data-testid="button-add-date"
+              >
+                <Plus className="w-4 h-4 mr-2" /> Dodaj termin
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {tourDates.length === 0 ? (
+              <p className="text-white/60 text-center py-8">Brak dostępnych terminów dla tej wycieczki</p>
+            ) : (
+              tourDates.map((td) => {
+                const spotsLeft = (td.capacity || 20) - (td.bookedCount || 0);
+                return (
+                  <div
+                    key={td.id}
+                    className="flex items-center justify-between p-4 rounded-lg bg-white/5 border border-white/10"
+                    data-testid={`tour-date-${td.id}`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <Calendar className="w-5 h-5 text-primary" />
+                      <div>
+                        <span className="text-white font-medium">{formatDate(td.availableDate)}</span>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-sm text-white/60">
+                            <Users className="w-3 h-3 inline mr-1" />
+                            {td.bookedCount || 0} / {td.capacity || 20} osób
+                          </span>
+                          <span className={`text-sm px-2 py-0.5 rounded-full ${
+                            spotsLeft > 5 ? "bg-green-500/20 text-green-400" :
+                            spotsLeft > 0 ? "bg-yellow-500/20 text-yellow-400" :
+                            "bg-red-500/20 text-red-400"
+                          }`}>
+                            {spotsLeft > 0 ? `${spotsLeft} wolnych` : "Pełne"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteDateMutation.mutate(td.id)}
+                      className="text-red-400 hover:text-red-300 hover:bg-red-500/20"
+                      data-testid={`delete-date-${td.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// Reservations Section Component
+function ReservationsSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  const { data: bookings = [], refetch } = useQuery<Booking[]>({
+    queryKey: ["/api/admin/bookings"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/bookings", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+  });
+
+  const { data: tours = [] } = useQuery<Tour[]>({
+    queryKey: ["/api/tours"],
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: number; status: string }) => {
+      const res = await fetch(`/api/admin/bookings/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetch();
+      toast({ title: "Status zaktualizowany" });
+    },
+  });
+
+  const deleteBookingMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/admin/bookings/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      refetch();
+      toast({ title: "Rezerwacja usunięta" });
+    },
+  });
+
+  const getTourTitle = (tourId: number) => tours.find(t => t.id === tourId)?.title || `Tour #${tourId}`;
+
+  const filteredBookings = statusFilter === "all" 
+    ? bookings 
+    : bookings.filter(b => b.status === statusFilter);
+
+  const statusColors: Record<string, string> = {
+    pending: "bg-yellow-500/20 text-yellow-400",
+    confirmed: "bg-green-500/20 text-green-400",
+    cancelled: "bg-red-500/20 text-red-400",
+  };
+
+  const statusLabels: Record<string, string> = {
+    pending: "Oczekująca",
+    confirmed: "Potwierdzona",
+    cancelled: "Anulowana",
+  };
+
+  const formatDateTime = (dateStr: string | Date) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("pl-PL", { 
+      year: "numeric", 
+      month: "short", 
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-4 bg-white/10 border-white/20">
+        <div className="flex flex-wrap gap-2">
+          {["all", "pending", "confirmed", "cancelled"].map((status) => (
+            <Button
+              key={status}
+              variant={statusFilter === status ? "default" : "outline"}
+              size="sm"
+              onClick={() => setStatusFilter(status)}
+              className={statusFilter !== status ? "text-white border-white/30" : ""}
+              data-testid={`filter-${status}`}
+            >
+              {status === "all" ? "Wszystkie" : statusLabels[status]}
+              <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-white/20">
+                {status === "all" ? bookings.length : bookings.filter(b => b.status === status).length}
+              </span>
+            </Button>
+          ))}
+        </div>
+      </Card>
+
+      <div className="space-y-3">
+        {filteredBookings.length === 0 ? (
+          <Card className="p-8 bg-white/10 border-white/20 text-center">
+            <ClipboardList className="w-12 h-12 text-white/30 mx-auto mb-3" />
+            <p className="text-white/60">Brak rezerwacji</p>
+          </Card>
+        ) : (
+          filteredBookings.map((booking) => (
+            <Card key={booking.id} className="p-4 bg-white/10 border-white/20" data-testid={`booking-${booking.id}`}>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex-1 min-w-[200px]">
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[booking.status]}`}>
+                      {statusLabels[booking.status]}
+                    </span>
+                    <span className="text-white/50 text-sm">#{booking.id}</span>
+                  </div>
+                  <h4 className="text-white font-medium">{booking.firstName} {booking.lastName}</h4>
+                  <p className="text-white/60 text-sm">{booking.email} | {booking.phone}</p>
+                  <p className="text-primary text-sm mt-1">{getTourTitle(booking.tourId)}</p>
+                  <div className="flex items-center gap-4 mt-2 text-white/50 text-xs">
+                    <span><Users className="w-3 h-3 inline mr-1" />{booking.partySize} os.</span>
+                    <span><Clock className="w-3 h-3 inline mr-1" />{formatDateTime(booking.createdAt)}</span>
+                    <span className="uppercase">{booking.language}</span>
+                  </div>
+                  {booking.notes && (
+                    <p className="mt-2 p-2 rounded bg-white/5 text-white/70 text-sm">{booking.notes}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {booking.status === "pending" && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => updateStatusMutation.mutate({ id: booking.id, status: "confirmed" })}
+                        className="text-green-400 hover:text-green-300 hover:bg-green-500/20"
+                        data-testid={`confirm-${booking.id}`}
+                      >
+                        <Check className="w-4 h-4 mr-1" /> Potwierdź
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => updateStatusMutation.mutate({ id: booking.id, status: "cancelled" })}
+                        className="text-red-400 hover:text-red-300 hover:bg-red-500/20"
+                        data-testid={`cancel-${booking.id}`}
+                      >
+                        <XCircle className="w-4 h-4 mr-1" /> Anuluj
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => deleteBookingMutation.mutate(booking.id)}
+                    className="text-white/50 hover:text-red-400 hover:bg-red-500/20"
+                    data-testid={`delete-booking-${booking.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))
+        )}
+      </div>
     </div>
   );
 }
