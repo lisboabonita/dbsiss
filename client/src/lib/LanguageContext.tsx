@@ -13,7 +13,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("language");
-      if (saved === "pl" || saved === "en") return saved;
+      if (saved === "pl" || saved === "en" || saved === "es" || saved === "pt") return saved as Language;
     }
     return "en";
   });
