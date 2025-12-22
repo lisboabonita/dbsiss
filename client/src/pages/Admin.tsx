@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,10 +12,117 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { 
   Plus, Pencil, Trash2, Upload, X, LogOut, Lock, 
   Image as ImageIcon, Euro, Clock, BarChart3, Settings,
-  MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail
+  MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search
 } from "lucide-react";
 import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: {
+    name?: string;
+    city?: string;
+    country?: string;
+    street?: string;
+    housenumber?: string;
+    state?: string;
+  };
+}
+
+function LocationSearch({ onSelect, placeholder }: { 
+  onSelect: (name: string, lat: number, lng: number) => void;
+  placeholder?: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<PhotonFeature[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const searchLocation = async (q: string) => {
+    if (q.length < 3) {
+      setResults([]);
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lang=pl`);
+      const data = await res.json();
+      setResults(data.features || []);
+      setIsOpen(true);
+    } catch (e) {
+      console.error("Geocoding error:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputChange = (value: string) => {
+    setQuery(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => searchLocation(value), 300);
+  };
+
+  const formatResult = (f: PhotonFeature) => {
+    const p = f.properties;
+    const parts = [p.name, p.street, p.city, p.country].filter(Boolean);
+    return parts.join(", ");
+  };
+
+  const handleSelect = (f: PhotonFeature) => {
+    const [lng, lat] = f.geometry.coordinates;
+    const name = formatResult(f);
+    onSelect(name, lat, lng);
+    setQuery("");
+    setResults([]);
+    setIsOpen(false);
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div className="relative">
+        <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+        <Input
+          placeholder={placeholder || "Szukaj miejsca..."}
+          value={query}
+          onChange={(e) => handleInputChange(e.target.value)}
+          className="bg-white/10 border-white/20 text-white text-sm pl-8"
+          data-testid="input-location-search"
+        />
+        {isLoading && (
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        )}
+      </div>
+      {isOpen && results.length > 0 && (
+        <div className="absolute z-50 w-full mt-1 bg-slate-800 border border-white/20 rounded-lg shadow-xl overflow-hidden">
+          {results.map((f, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => handleSelect(f)}
+              className="w-full px-3 py-2 text-left text-sm text-white/80 hover:bg-white/10 flex items-center gap-2"
+              data-testid={`location-result-${i}`}
+            >
+              <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
+              <span className="truncate">{formatResult(f)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type AdminSection = "tours" | "analytics" | "media" | "content";
 
@@ -492,6 +599,17 @@ function ToursSection({ token }: { token: string }) {
                           </button>
                         )}
                       </div>
+                      <LocationSearch
+                        placeholder="🔍 Szukaj miejsca (wpisz min. 3 znaki)..."
+                        onSelect={(name, lat, lng) => {
+                          const newPoints = [...points];
+                          newPoints[idx].name = name;
+                          newPoints[idx].namePl = name;
+                          newPoints[idx].latitude = lat.toString();
+                          newPoints[idx].longitude = lng.toString();
+                          setPoints(newPoints);
+                        }}
+                      />
                       <div className="grid grid-cols-2 gap-2">
                         <Input 
                           placeholder="Nazwa (EN)" 
