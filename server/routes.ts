@@ -6,6 +6,7 @@ import { insertTourSchema, insertSiteSettingSchema, insertHomepageMediaSchema } 
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { sendNewTourNotification } from "./email";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -580,18 +581,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send newsletter notification to subscribers (when new tour is added)
   app.post("/api/admin/newsletter/send", adminAuth, async (req, res) => {
     try {
-      const { tourId, subject, message } = req.body;
+      const { tourId } = req.body;
+      
+      if (!tourId) {
+        return res.status(400).json({ error: "Tour ID required" });
+      }
+      
+      const tour = await storage.getTour(parseInt(tourId));
+      if (!tour) {
+        return res.status(404).json({ error: "Tour not found" });
+      }
+      
       const subscribers = await storage.getActiveNewsletterSubscribers();
       
-      // For now, just return the list - actual sending will be done when Resend is configured
+      if (subscribers.length === 0) {
+        return res.json({ 
+          success: true, 
+          message: "No active subscribers",
+          sent: 0,
+          failed: 0
+        });
+      }
+      
+      const result = await sendNewTourNotification(
+        subscribers.map(s => ({ email: s.email, language: s.language })),
+        tour
+      );
+      
       res.json({ 
         success: true, 
-        message: "Newsletter ready to send",
-        subscriberCount: subscribers.length,
-        subscribers: subscribers.map(s => ({ email: s.email, language: s.language }))
+        message: `Newsletter sent to ${result.sent} subscribers`,
+        sent: result.sent,
+        failed: result.failed
       });
     } catch (error) {
-      res.status(500).json({ error: "Failed to prepare newsletter" });
+      console.error("Newsletter send error:", error);
+      res.status(500).json({ error: "Failed to send newsletter" });
     }
   });
 

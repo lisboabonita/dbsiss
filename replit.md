@@ -14,6 +14,9 @@ A beautiful, premium bilingual (Polish/English) landing page for a luxury tour o
 - Created newsletter_subscribers database table
 - Admin panel Newsletter section for subscriber management
 - API endpoints for subscribe/unsubscribe functionality
+- Integrated Resend for sending newsletter emails
+- Added "Send Newsletter" button on each tour card in admin panel
+- Email templates with multi-language support (PL/EN/ES/PT)
 
 ## Previous Changes (December 15, 2025)
 - Rebuilt admin panel with left sidebar navigation

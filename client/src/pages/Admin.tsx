@@ -433,6 +433,25 @@ function ToursSection({ token }: { token: string }) {
     onError: () => toast({ title: "Błąd", variant: "destructive" }),
   });
 
+  const sendNewsletterMutation = useMutation({
+    mutationFn: async (tourId: number) => {
+      const res = await fetch("/api/admin/newsletter/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ tourId }),
+      });
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+    onSuccess: (data: { sent: number; failed: number; message: string }) => {
+      toast({ 
+        title: "Newsletter wysłany", 
+        description: `Wysłano do ${data.sent} subskrybentów${data.failed > 0 ? `, ${data.failed} błędów` : ''}`
+      });
+    },
+    onError: () => toast({ title: "Błąd wysyłania newslettera", variant: "destructive" }),
+  });
+
   const uploadImageMutation = useMutation({
     mutationFn: async (file: File) => {
       const formDataUpload = new FormData();
@@ -988,7 +1007,17 @@ function ToursSection({ token }: { token: string }) {
         <p className="text-white/60 text-sm line-clamp-2 mb-3">{tour.description}</p>
         <div className="flex items-center justify-between">
           <span className="text-primary font-bold">{tour.price}€</span>
-          <div className="flex gap-2">
+          <div className="flex gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => confirm("Wysłać newsletter o tej wycieczce do wszystkich subskrybentów?") && sendNewsletterMutation.mutate(tour.id)}
+              className="text-blue-400 hover:text-blue-300"
+              disabled={sendNewsletterMutation.isPending}
+              title="Wyślij newsletter"
+            >
+              <Mail className="w-4 h-4" />
+            </Button>
             <Button variant="ghost" size="icon" onClick={() => handleEdit(tour)} className="text-white/70 hover:text-white">
               <Pencil className="w-4 h-4" />
             </Button>
