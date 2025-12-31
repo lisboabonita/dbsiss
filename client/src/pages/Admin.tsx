@@ -13,10 +13,10 @@ import {
   Plus, Pencil, Trash2, Upload, X, LogOut, Lock, 
   Image as ImageIcon, Euro, Clock, BarChart3, Settings,
   MapPin, Menu, ChevronRight, Eye, Globe, Phone, Mail, Search,
-  Calendar as CalendarIcon, ClipboardList, Users, Check, XCircle
+  Calendar as CalendarIcon, ClipboardList, Users, Check, XCircle, Star
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking, Review } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -127,7 +127,7 @@ function LocationSearch({ onSelect, placeholder }: {
   );
 }
 
-type AdminSection = "tours" | "calendar" | "reservations" | "analytics" | "media" | "content";
+type AdminSection = "tours" | "calendar" | "reservations" | "reviews" | "analytics" | "media" | "content";
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -215,6 +215,7 @@ export default function Admin() {
     { id: "tours" as AdminSection, label: "Wycieczki", icon: MapPin },
     { id: "calendar" as AdminSection, label: "Kalendarz", icon: CalendarIcon },
     { id: "reservations" as AdminSection, label: "Rezerwacje", icon: ClipboardList },
+    { id: "reviews" as AdminSection, label: "Opinie", icon: Star },
     { id: "analytics" as AdminSection, label: "Statystyki", icon: BarChart3 },
     { id: "media" as AdminSection, label: "Zdjęcia", icon: ImageIcon },
     { id: "content" as AdminSection, label: "Treści", icon: Settings },
@@ -285,6 +286,7 @@ export default function Admin() {
           {activeSection === "tours" && <ToursSection token={token} />}
           {activeSection === "calendar" && <CalendarSection token={token} />}
           {activeSection === "reservations" && <ReservationsSection token={token} />}
+          {activeSection === "reviews" && <ReviewsAdminSection token={token} />}
           {activeSection === "analytics" && <AnalyticsSection token={token} />}
           {activeSection === "media" && <MediaSection token={token} />}
           {activeSection === "content" && <ContentSection token={token} />}
@@ -1648,6 +1650,126 @@ function ReservationsSection({ token }: { token: string }) {
           ))
         )}
       </div>
+    </div>
+  );
+}
+
+// Reviews Admin Section Component
+function ReviewsAdminSection({ token }: { token: string }) {
+  const { toast } = useToast();
+
+  const { data: reviews = [], isLoading } = useQuery<Review[]>({
+    queryKey: ["/api/admin/reviews"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/reviews", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return res.json();
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async ({ id, isApproved }: { id: number; isApproved: boolean }) => {
+      const res = await fetch(`/api/admin/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isApproved }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/reviews"] });
+      toast({ title: "Zaktualizowano status opinii" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await fetch(`/api/admin/reviews/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/reviews"] });
+      toast({ title: "Opinia usunięta" });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-medium text-white">Opinie klientów ({reviews.length})</h3>
+      </div>
+
+      {reviews.length === 0 ? (
+        <div className="text-center py-12 text-white/60">
+          <Star className="w-12 h-12 mx-auto mb-4 opacity-50" />
+          <p>Brak opinii do wyświetlenia</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {reviews.map((review) => (
+            <Card key={review.id} className="bg-white/10 border-white/20 p-4">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className="font-medium text-white">{review.name}</span>
+                    <div className="flex items-center gap-1">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-4 h-4 ${i < (review.rating || 5) ? "fill-yellow-400 text-yellow-400" : "text-white/20"}`}
+                        />
+                      ))}
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded ${review.isApproved ? "bg-green-500/20 text-green-400" : "bg-yellow-500/20 text-yellow-400"}`}>
+                      {review.isApproved ? "Zatwierdzona" : "Oczekuje"}
+                    </span>
+                  </div>
+                  {review.email && (
+                    <p className="text-white/50 text-sm mb-2">{review.email}</p>
+                  )}
+                  <p className="text-white/80">{review.comment}</p>
+                  <p className="text-white/40 text-xs mt-2">
+                    {new Date(review.createdAt).toLocaleDateString("pl-PL")}
+                  </p>
+                </div>
+                <div className="flex gap-2 ml-4">
+                  <Button
+                    size="sm"
+                    variant={review.isApproved ? "outline" : "default"}
+                    onClick={() => approveMutation.mutate({ id: review.id, isApproved: !review.isApproved })}
+                    data-testid={`button-toggle-approve-${review.id}`}
+                  >
+                    {review.isApproved ? <XCircle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      if (confirm("Czy na pewno chcesz usunąć tę opinię?")) {
+                        deleteMutation.mutate(review.id);
+                      }
+                    }}
+                    data-testid={`button-delete-review-${review.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

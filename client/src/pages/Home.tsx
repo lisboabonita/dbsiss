@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import Navigation from "@/components/Navigation";
 import HeroSection from "@/components/HeroSection";
 import AboutSection from "@/components/AboutSection";
+import ReviewsSection from "@/components/ReviewsSection";
 import Footer from "@/components/Footer";
 import WeatherWidget from "@/components/WeatherWidget";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -147,6 +148,10 @@ export default function Home() {
 
       <section id="about">
         <AboutSection />
+      </section>
+
+      <section id="reviews">
+        <ReviewsSection />
       </section>
 
       <section id="contact">

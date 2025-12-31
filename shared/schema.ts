@@ -115,6 +115,16 @@ export const bookings = pgTable("bookings", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const reviews = pgTable("reviews", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email"),
+  rating: integer("rating").notNull().default(5),
+  comment: text("comment").notNull(),
+  isApproved: boolean("is_approved").default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertCountrySchema = createInsertSchema(countries).omit({ id: true });
 export const insertTourSchema = createInsertSchema(tours).omit({ id: true });
 export const insertAdminUserSchema = createInsertSchema(adminUsers).omit({ id: true });
@@ -124,6 +134,7 @@ export const insertVisitMetricSchema = createInsertSchema(visitMetrics).omit({ i
 export const insertTourPointSchema = createInsertSchema(tourPoints).omit({ id: true });
 export const insertTourDateSchema = createInsertSchema(tourDates).omit({ id: true });
 export const insertBookingSchema = createInsertSchema(bookings).omit({ id: true, createdAt: true });
+export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true });
 
 export type Country = typeof countries.$inferSelect;
 export type InsertCountry = z.infer<typeof insertCountrySchema>;
@@ -143,5 +154,7 @@ export type TourDate = typeof tourDates.$inferSelect;
 export type InsertTourDate = z.infer<typeof insertTourDateSchema>;
 export type Booking = typeof bookings.$inferSelect;
 export type InsertBooking = z.infer<typeof insertBookingSchema>;
+export type Review = typeof reviews.$inferSelect;
+export type InsertReview = z.infer<typeof insertReviewSchema>;
 
 export type Language = "en" | "pl" | "es" | "pt";

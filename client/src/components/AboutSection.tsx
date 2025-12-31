@@ -1,14 +1,47 @@
-import { Award, Users, MapPin } from "lucide-react";
+import { Award, Users, MapPin, ImagePlus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/lib/LanguageContext";
+import type { HomepageMedia } from "@shared/schema";
 
 export default function AboutSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+
+  const { data: allMedia = [] } = useQuery<HomepageMedia[]>({
+    queryKey: ["/api/media"],
+    queryFn: async () => {
+      const res = await fetch("/api/media");
+      return res.json();
+    },
+  });
+
+  const aboutImages = allMedia.filter(m => m.section === "about");
 
   const stats = [
     { icon: MapPin, label: t.about.toursCount, value: "100+" },
     { icon: Award, label: t.about.rating, value: "5.0" },
     { icon: Users, label: t.about.guides, value: "15+" },
   ];
+
+  const renderImage = (index: number, aspect: string) => {
+    const image = aboutImages[index];
+    if (image) {
+      return (
+        <img 
+          src={image.imageUrl} 
+          alt={language === "pl" && image.altTextPl ? image.altTextPl : image.altText || ""}
+          className="w-full h-full object-cover"
+        />
+      );
+    }
+    return (
+      <div className="w-full h-full bg-white/95 flex flex-col items-center justify-center border-2 border-dashed border-gray-300">
+        <ImagePlus className="w-8 h-8 text-gray-400 mb-2" />
+        <span className="text-gray-400 text-xs">
+          {language === "pl" ? `Zdjęcie ${index + 1}` : `Image ${index + 1}`}
+        </span>
+      </div>
+    );
+  };
 
   return (
     <section className="py-12 sm:py-16 lg:py-24" data-testid="section-about">
@@ -47,18 +80,18 @@ export default function AboutSection() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-4">
               <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5" />
+                {renderImage(0, "square")}
               </div>
               <div className="aspect-[4/3] bg-muted rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-gradient-to-br from-primary/10 to-primary/5" />
+                {renderImage(1, "landscape")}
               </div>
             </div>
             <div className="space-y-4 pt-8">
               <div className="aspect-[4/3] bg-muted rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-gradient-to-br from-primary/15 to-primary/5" />
+                {renderImage(2, "landscape")}
               </div>
               <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-primary/5" />
+                {renderImage(3, "square")}
               </div>
             </div>
           </div>

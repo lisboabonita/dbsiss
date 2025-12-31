@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { 
-  countries, tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings,
+  countries, tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings, reviews,
   type Country, type InsertCountry,
   type Tour, type InsertTour, type AdminUser, type InsertAdminUser,
   type SiteSetting, type InsertSiteSetting,
@@ -8,7 +8,8 @@ import {
   type VisitMetric, type InsertVisitMetric,
   type TourPoint, type InsertTourPoint,
   type TourDate, type InsertTourDate,
-  type Booking, type InsertBooking
+  type Booking, type InsertBooking,
+  type Review, type InsertReview
 } from "@shared/schema";
 import { eq, sql, asc, desc, and, gte } from "drizzle-orm";
 
@@ -63,6 +64,12 @@ export interface IStorage {
   updateBooking(id: number, booking: Partial<InsertBooking>): Promise<Booking | undefined>;
   deleteBooking(id: number): Promise<boolean>;
   incrementBookedCount(tourDateId: number, count: number): Promise<void>;
+  
+  getAllReviews(): Promise<Review[]>;
+  getApprovedReviews(): Promise<Review[]>;
+  createReview(review: InsertReview): Promise<Review>;
+  updateReview(id: number, review: { isApproved?: boolean; name?: string; comment?: string; rating?: number }): Promise<Review | undefined>;
+  deleteReview(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -326,6 +333,31 @@ export class DatabaseStorage implements IStorage {
     await db.update(tourDates)
       .set({ bookedCount: sql`${tourDates.bookedCount} + ${count}` })
       .where(eq(tourDates.id, tourDateId));
+  }
+
+  async getAllReviews(): Promise<Review[]> {
+    return await db.select().from(reviews).orderBy(desc(reviews.createdAt));
+  }
+
+  async getApprovedReviews(): Promise<Review[]> {
+    return await db.select().from(reviews)
+      .where(eq(reviews.isApproved, true))
+      .orderBy(desc(reviews.createdAt));
+  }
+
+  async createReview(review: InsertReview): Promise<Review> {
+    const result = await db.insert(reviews).values(review).returning();
+    return result[0];
+  }
+
+  async updateReview(id: number, review: { isApproved?: boolean; name?: string; comment?: string; rating?: number }): Promise<Review | undefined> {
+    const result = await db.update(reviews).set(review).where(eq(reviews.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteReview(id: number): Promise<boolean> {
+    const result = await db.delete(reviews).where(eq(reviews.id, id)).returning();
+    return result.length > 0;
   }
 }
 

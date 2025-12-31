@@ -413,6 +413,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Review routes (public)
+  app.get("/api/reviews", async (_req, res) => {
+    try {
+      const approvedReviews = await storage.getApprovedReviews();
+      res.json(approvedReviews);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reviews" });
+    }
+  });
+
+  app.post("/api/reviews", async (req, res) => {
+    try {
+      const { name, email, rating, comment } = req.body;
+      const review = await storage.createReview({
+        name,
+        email: email || null,
+        rating: rating || 5,
+        comment,
+        isApproved: false,
+      });
+      res.json(review);
+    } catch (error) {
+      console.error("Review error:", error);
+      res.status(500).json({ error: "Failed to create review" });
+    }
+  });
+
+  // Review routes (admin)
+  app.get("/api/admin/reviews", adminAuth, async (_req, res) => {
+    try {
+      const allReviews = await storage.getAllReviews();
+      res.json(allReviews);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch reviews" });
+    }
+  });
+
+  app.patch("/api/admin/reviews/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const review = await storage.updateReview(id, req.body);
+      res.json(review);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update review" });
+    }
+  });
+
+  app.delete("/api/admin/reviews/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteReview(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete review" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
