@@ -1776,13 +1776,50 @@ function ReviewsAdminSection({ token }: { token: string }) {
   );
 }
 
-// Homepage Section Component - Live Preview Editor with Auto-Translation
+// Editable element interface
+interface EditableField {
+  key: string;
+  label: string;
+  section: string;
+  type: "text" | "textarea";
+  defaultPl: string;
+  defaultEn: string;
+  defaultEs: string;
+  defaultPt: string;
+}
+
+// All editable fields on the homepage
+const EDITABLE_FIELDS: EditableField[] = [
+  { key: "hero_headline", label: "Tytul Hero", section: "hero", type: "text", 
+    defaultPl: "Odkryj Portugalie z Nami", defaultEn: "Discover Portugal With Us", 
+    defaultEs: "Descubre Portugal Con Nosotros", defaultPt: "Descubra Portugal Connosco" },
+  { key: "hero_subheading", label: "Podtytul Hero", section: "hero", type: "textarea",
+    defaultPl: "Ekskluzywne wycieczki po Lizbonie i okolicach", defaultEn: "Exclusive tours of Lisbon and surroundings",
+    defaultEs: "Tours exclusivos por Lisboa y alrededores", defaultPt: "Tours exclusivos por Lisboa e arredores" },
+  { key: "hero_button", label: "Przycisk Hero", section: "hero", type: "text",
+    defaultPl: "Zobacz wycieczki", defaultEn: "Explore Tours", defaultEs: "Ver tours", defaultPt: "Ver passeios" },
+  { key: "about_title", label: "Tytul O nas", section: "about", type: "text",
+    defaultPl: "O nas", defaultEn: "About Us", defaultEs: "Sobre nosotros", defaultPt: "Sobre nos" },
+  { key: "about_description", label: "Opis O nas", section: "about", type: "textarea",
+    defaultPl: "Jestesmy zespolem pasjonatow Portugalii...", defaultEn: "We are a team passionate about Portugal...",
+    defaultEs: "Somos un equipo apasionado por Portugal...", defaultPt: "Somos uma equipa apaixonada por Portugal..." },
+  { key: "tours_title", label: "Tytul sekcji Wycieczki", section: "tours", type: "text",
+    defaultPl: "Nasze Wycieczki", defaultEn: "Our Tours", defaultEs: "Nuestros Tours", defaultPt: "Nossos Passeios" },
+  { key: "reviews_title", label: "Tytul sekcji Opinie", section: "reviews", type: "text",
+    defaultPl: "Opinie klientow", defaultEn: "Customer Reviews", defaultEs: "Opiniones de clientes", defaultPt: "Opinioes de clientes" },
+];
+
+// Homepage Section Component - Visual WYSIWYG Editor
 function HomepageSection({ token }: { token: string }) {
   const { toast } = useToast();
-  const [activeSection, setActiveSection] = useState<"about" | "hero">("about");
+  const [editingField, setEditingField] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
   const [previewLang, setPreviewLang] = useState<"pl" | "en" | "es" | "pt">("pl");
   
+  // Content state for all fields
+  const [content, setContent] = useState<Record<string, { pl: string; en: string; es: string; pt: string }>>({});
+  
+  // Stats state (separate due to complex structure)
   const [stats, setStats] = useState({
     stat1Value: "100+",
     stat1LabelPl: "Wycieczek",
@@ -1809,17 +1846,50 @@ function HomepageSection({ token }: { token: string }) {
     },
   });
 
+  // Track if we've initialized content
+  const hasInitialized = useRef(false);
+  const settingsKey = settings.map(s => `${s.key}:${s.value}`).join('|');
+
+  // Initialize content from settings or defaults
   useEffect(() => {
+    if (settings.length === 0) return;
+    
+    const newContent: Record<string, { pl: string; en: string; es: string; pt: string }> = {};
+    
+    EDITABLE_FIELDS.forEach(field => {
+      const setting = settings.find(s => s.key === field.key);
+      if (setting) {
+        try {
+          const parsed = JSON.parse(setting.value || "{}");
+          newContent[field.key] = {
+            pl: parsed.pl || field.defaultPl,
+            en: parsed.en || field.defaultEn,
+            es: parsed.es || field.defaultEs,
+            pt: parsed.pt || field.defaultPt,
+          };
+        } catch {
+          newContent[field.key] = { pl: field.defaultPl, en: field.defaultEn, es: field.defaultEs, pt: field.defaultPt };
+        }
+      } else {
+        newContent[field.key] = { pl: field.defaultPl, en: field.defaultEn, es: field.defaultEs, pt: field.defaultPt };
+      }
+    });
+    
+    setContent(newContent);
+
+    // Load stats
     const aboutStats = settings.find(s => s.key === "about_stats");
     if (aboutStats?.value) {
       try {
         const parsed = JSON.parse(aboutStats.value);
-        setStats(prev => ({ ...prev, ...parsed }));
+        setStats(parsed);
       } catch (e) {
         console.error("Failed to parse about_stats", e);
       }
     }
-  }, [settings]);
+    
+    hasInitialized.current = true;
+  }, [settingsKey]);
 
   const translateText = async (text: string, targetLang: string): Promise<string> => {
     try {
@@ -1837,32 +1907,62 @@ function HomepageSection({ token }: { token: string }) {
     }
   };
 
-  const handlePolishLabelChange = async (statNum: number, newValue: string) => {
-    setStats(prev => ({ ...prev, [`stat${statNum}LabelPl`]: newValue }));
+  const handlePolishChange = async (fieldKey: string, newValue: string) => {
+    setContent(prev => ({
+      ...prev,
+      [fieldKey]: { ...prev[fieldKey], pl: newValue }
+    }));
+  };
+
+  const handleAutoTranslate = async (fieldKey: string) => {
+    const polishText = content[fieldKey]?.pl;
+    if (!polishText || polishText.length < 2) return;
     
-    if (newValue.length > 2) {
-      setIsTranslating(true);
-      try {
-        const [enText, esText, ptText] = await Promise.all([
-          translateText(newValue, "en"),
-          translateText(newValue, "es"),
-          translateText(newValue, "pt"),
-        ]);
-        setStats(prev => ({
-          ...prev,
-          [`stat${statNum}LabelEn`]: enText,
-          [`stat${statNum}LabelEs`]: esText,
-          [`stat${statNum}LabelPt`]: ptText,
-        }));
-      } catch (e) {
-        console.error("Auto-translation failed:", e);
-      } finally {
-        setIsTranslating(false);
-      }
+    setIsTranslating(true);
+    try {
+      const [enText, esText, ptText] = await Promise.all([
+        translateText(polishText, "en"),
+        translateText(polishText, "es"),
+        translateText(polishText, "pt"),
+      ]);
+      setContent(prev => ({
+        ...prev,
+        [fieldKey]: { ...prev[fieldKey], en: enText, es: esText, pt: ptText }
+      }));
+      toast({ title: "Przetlumaczono!" });
+    } catch (e) {
+      console.error("Auto-translation failed:", e);
+      toast({ title: "Blad tlumaczenia", variant: "destructive" });
+    } finally {
+      setIsTranslating(false);
     }
   };
 
   const saveMutation = useMutation({
+    mutationFn: async (fieldKey: string) => {
+      const fieldContent = content[fieldKey];
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          key: fieldKey,
+          value: JSON.stringify(fieldContent),
+          valuePl: fieldContent.pl,
+          namespace: EDITABLE_FIELDS.find(f => f.key === fieldKey)?.section || "general",
+        }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({ title: "Zapisano!" });
+      setEditingField(null);
+    },
+    onError: () => toast({ title: "Blad zapisu", variant: "destructive" }),
+  });
+
+  const saveStatsMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch("/api/admin/settings", {
         method: "POST",
@@ -1879,12 +1979,16 @@ function HomepageSection({ token }: { token: string }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
-      toast({ title: "Zapisano zmiany!" });
+      toast({ title: "Zapisano statystyki!" });
+      setEditingField(null);
     },
-    onError: () => toast({ title: "Blad zapisu", variant: "destructive" }),
   });
 
-  const getLabelForLang = (statNum: number): string => {
+  const getContentForLang = (fieldKey: string): string => {
+    return content[fieldKey]?.[previewLang] || "";
+  };
+
+  const getStatLabelForLang = (statNum: number): string => {
     const langKey = previewLang === "pl" ? "Pl" : previewLang === "es" ? "Es" : previewLang === "pt" ? "Pt" : "En";
     return stats[`stat${statNum}Label${langKey}` as keyof typeof stats] || "";
   };
@@ -1897,136 +2001,303 @@ function HomepageSection({ token }: { token: string }) {
     );
   }
 
-  return (
-    <div className="flex gap-6 h-[calc(100vh-180px)]">
-      {/* Left Panel - Editor */}
-      <div className="w-1/2 overflow-y-auto pr-4">
-        <Card className="p-6 bg-white/10 border-white/20 mb-4">
-          <div className="flex items-center gap-4 mb-6">
-            <h3 className="text-lg font-semibold text-white">Edytuj sekcje</h3>
-            {isTranslating && (
-              <span className="text-xs text-primary flex items-center gap-1">
-                <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                Tlumaczenie...
-              </span>
-            )}
-          </div>
-          
-          <div className="flex gap-2 mb-6">
-            <Button 
-              variant={activeSection === "about" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setActiveSection("about")}
-              className={activeSection !== "about" ? "text-white border-white/30" : ""}
-            >
-              Sekcja O nas
-            </Button>
-          </div>
+  // Editable overlay component
+  const EditableOverlay = ({ fieldKey, children, className = "" }: { fieldKey: string; children: React.ReactNode; className?: string }) => (
+    <div 
+      className={`relative group cursor-pointer ${className}`}
+      onClick={() => setEditingField(fieldKey)}
+    >
+      {children}
+      <div className="absolute inset-0 border-2 border-transparent group-hover:border-primary/50 group-hover:bg-primary/10 rounded transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+        <span className="bg-primary text-white text-xs px-2 py-1 rounded">Kliknij aby edytowac</span>
+      </div>
+    </div>
+  );
 
-          {activeSection === "about" && (
-            <div className="space-y-6">
-              <p className="text-white/60 text-sm">
-                Wpisz tekst po polsku - automatycznie przetlumacze na inne jezyki.
-              </p>
-              
+  // Edit modal
+  const EditModal = () => {
+    if (!editingField) return null;
+
+    // Special handling for stats
+    if (editingField === "stats") {
+      return (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setEditingField(null)}>
+          <Card className="bg-slate-900 border-white/20 p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-white text-lg font-semibold">Edytuj statystyki</h3>
+              <Button size="icon" variant="ghost" onClick={() => setEditingField(null)}>
+                <X className="w-4 h-4 text-white" />
+              </Button>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               {[1, 2, 3].map((num) => (
-                <div key={num} className="p-4 rounded-lg bg-white/5 border border-white/10">
+                <div key={num} className="p-4 bg-white/5 rounded-lg">
                   <h4 className="text-white font-medium mb-3">Statystyka {num}</h4>
-                  
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-white/60 text-xs">Wartosc (np. 100+, 5.0)</Label>
+                      <Label className="text-white/60 text-xs">Wartosc</Label>
                       <Input
                         value={stats[`stat${num}Value` as keyof typeof stats]}
                         onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}Value`]: e.target.value }))}
                         className="bg-white/10 border-white/20 text-white"
-                        data-testid={`input-stat${num}-value`}
                       />
                     </div>
-                    
                     <div>
-                      <Label className="text-white/60 text-xs">Etykieta (po polsku)</Label>
+                      <Label className="text-white/60 text-xs">PL</Label>
                       <Input
                         value={stats[`stat${num}LabelPl` as keyof typeof stats]}
-                        onChange={(e) => handlePolishLabelChange(num, e.target.value)}
-                        onBlur={(e) => handlePolishLabelChange(num, e.target.value)}
+                        onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPl`]: e.target.value }))}
                         className="bg-white/10 border-white/20 text-white"
-                        placeholder="Wpisz po polsku..."
-                        data-testid={`input-stat${num}-label-pl`}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-white/60 text-xs">EN</Label>
+                      <Input
+                        value={stats[`stat${num}LabelEn` as keyof typeof stats]}
+                        onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEn`]: e.target.value }))}
+                        className="bg-white/10 border-white/20 text-white"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-white/60 text-xs">ES</Label>
+                      <Input
+                        value={stats[`stat${num}LabelEs` as keyof typeof stats]}
+                        onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEs`]: e.target.value }))}
+                        className="bg-white/10 border-white/20 text-white"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-white/60 text-xs">PT</Label>
+                      <Input
+                        value={stats[`stat${num}LabelPt` as keyof typeof stats]}
+                        onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPt`]: e.target.value }))}
+                        className="bg-white/10 border-white/20 text-white"
                       />
                     </div>
                   </div>
                 </div>
               ))}
-
-              <Button 
-                onClick={() => saveMutation.mutate()} 
-                disabled={saveMutation.isPending || isTranslating}
-                className="w-full"
-                data-testid="button-save-homepage-stats"
-              >
-                {saveMutation.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
-              </Button>
             </div>
-          )}
-        </Card>
-      </div>
+            
+            <Button onClick={() => saveStatsMutation.mutate()} disabled={saveStatsMutation.isPending} className="w-full">
+              {saveStatsMutation.isPending ? "Zapisywanie..." : "Zapisz statystyki"}
+            </Button>
+          </Card>
+        </div>
+      );
+    }
 
-      {/* Right Panel - Live Preview */}
-      <div className="w-1/2 overflow-y-auto">
-        <Card className="p-4 bg-white/5 border-white/20 mb-4">
+    const field = EDITABLE_FIELDS.find(f => f.key === editingField);
+    if (!field) return null;
+
+    return (
+      <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4" onClick={() => setEditingField(null)}>
+        <Card className="bg-slate-900 border-white/20 p-6 max-w-lg w-full" onClick={e => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-white font-medium">Podglad na zywo</h3>
-            <div className="flex gap-1">
-              {(["pl", "en", "es", "pt"] as const).map((lang) => (
-                <Button
-                  key={lang}
-                  variant={previewLang === lang ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setPreviewLang(lang)}
-                  className={previewLang !== lang ? "text-white/60" : ""}
-                >
-                  {lang.toUpperCase()}
-                </Button>
-              ))}
-            </div>
+            <h3 className="text-white text-lg font-semibold">{field.label}</h3>
+            <Button size="icon" variant="ghost" onClick={() => setEditingField(null)}>
+              <X className="w-4 h-4 text-white" />
+            </Button>
           </div>
           
-          {/* About Section Preview */}
-          <div className="rounded-lg overflow-hidden bg-gradient-to-b from-slate-900 to-black p-6">
-            <h2 className="font-serif text-xl font-semibold mb-4 text-white">
-              {previewLang === "pl" ? "O nas" : previewLang === "es" ? "Sobre nosotros" : previewLang === "pt" ? "Sobre nos" : "About Us"}
-            </h2>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-white/80 text-sm mb-1 block">Polski (glowny)</Label>
+              {field.type === "textarea" ? (
+                <Textarea
+                  value={content[editingField]?.pl || ""}
+                  onChange={(e) => handlePolishChange(editingField, e.target.value)}
+                  className="bg-white/10 border-white/20 text-white min-h-[100px]"
+                  placeholder="Wpisz po polsku..."
+                />
+              ) : (
+                <Input
+                  value={content[editingField]?.pl || ""}
+                  onChange={(e) => handlePolishChange(editingField, e.target.value)}
+                  className="bg-white/10 border-white/20 text-white"
+                  placeholder="Wpisz po polsku..."
+                />
+              )}
+            </div>
             
-            <div className="grid grid-cols-3 gap-3">
-              {[1, 2, 3].map((num) => (
-                <div key={num} className="text-center p-3 rounded-lg bg-white/5">
-                  <div className="w-6 h-6 mx-auto mb-2 rounded-full bg-primary/20 flex items-center justify-center">
-                    {num === 1 && <MapPin className="w-3 h-3 text-primary" />}
-                    {num === 2 && <Star className="w-3 h-3 text-primary" />}
-                    {num === 3 && <Users className="w-3 h-3 text-primary" />}
+            <Button 
+              variant="outline" 
+              onClick={() => handleAutoTranslate(editingField)} 
+              disabled={isTranslating}
+              className="w-full text-white border-white/30"
+            >
+              {isTranslating ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                  Tlumacze...
+                </>
+              ) : (
+                <>
+                  <Globe className="w-4 h-4 mr-2" />
+                  Auto-tlumacz na EN/ES/PT
+                </>
+              )}
+            </Button>
+
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="p-2 bg-white/5 rounded">
+                <span className="text-white/50">EN:</span>
+                <p className="text-white/80 truncate">{content[editingField]?.en || "-"}</p>
+              </div>
+              <div className="p-2 bg-white/5 rounded">
+                <span className="text-white/50">ES:</span>
+                <p className="text-white/80 truncate">{content[editingField]?.es || "-"}</p>
+              </div>
+              <div className="p-2 bg-white/5 rounded">
+                <span className="text-white/50">PT:</span>
+                <p className="text-white/80 truncate">{content[editingField]?.pt || "-"}</p>
+              </div>
+            </div>
+            
+            <Button 
+              onClick={() => saveMutation.mutate(editingField)} 
+              disabled={saveMutation.isPending}
+              className="w-full"
+            >
+              {saveMutation.isPending ? "Zapisywanie..." : "Zapisz"}
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Language Preview Switcher */}
+      <Card className="p-4 bg-white/10 border-white/20">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Eye className="w-5 h-5 text-primary" />
+            <span className="text-white font-medium">Podglad strony - kliknij na element aby go edytowac</span>
+          </div>
+          <div className="flex gap-1">
+            {(["pl", "en", "es", "pt"] as const).map((lang) => (
+              <Button
+                key={lang}
+                variant={previewLang === lang ? "default" : "ghost"}
+                size="sm"
+                onClick={() => setPreviewLang(lang)}
+                className={previewLang !== lang ? "text-white/60" : ""}
+              >
+                {lang.toUpperCase()}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      {/* Visual Homepage Preview */}
+      <div className="rounded-xl overflow-hidden border border-white/20 bg-gradient-to-b from-slate-900 to-black">
+        {/* Hero Section Preview */}
+        <div className="relative h-64 bg-gradient-to-b from-blue-900/50 to-black/80 flex items-center justify-center p-6">
+          <div className="text-center max-w-2xl">
+            <EditableOverlay fieldKey="hero_headline">
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-3">
+                {getContentForLang("hero_headline") || "Odkryj Portugalie z Nami"}
+              </h1>
+            </EditableOverlay>
+            
+            <EditableOverlay fieldKey="hero_subheading">
+              <p className="text-white/80 text-sm mb-4">
+                {getContentForLang("hero_subheading") || "Ekskluzywne wycieczki po Lizbonie"}
+              </p>
+            </EditableOverlay>
+            
+            <EditableOverlay fieldKey="hero_button">
+              <Button size="sm" className="bg-primary">
+                {getContentForLang("hero_button") || "Zobacz wycieczki"}
+              </Button>
+            </EditableOverlay>
+          </div>
+        </div>
+
+        {/* Tours Section Preview */}
+        <div className="p-6 border-t border-white/10">
+          <EditableOverlay fieldKey="tours_title" className="mb-4">
+            <h2 className="font-serif text-xl font-semibold text-white text-center">
+              {getContentForLang("tours_title") || "Nasze Wycieczki"}
+            </h2>
+          </EditableOverlay>
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white/5 rounded-lg p-3 h-24 flex items-center justify-center text-white/30 text-xs">
+                Wycieczka {i}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* About Section Preview */}
+        <div className="p-6 border-t border-white/10">
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <EditableOverlay fieldKey="about_title" className="mb-3">
+                <h2 className="font-serif text-xl font-semibold text-white">
+                  {getContentForLang("about_title") || "O nas"}
+                </h2>
+              </EditableOverlay>
+              
+              <EditableOverlay fieldKey="about_description">
+                <p className="text-white/70 text-sm">
+                  {getContentForLang("about_description") || "Jestesmy zespolem pasjonatow Portugalii..."}
+                </p>
+              </EditableOverlay>
+              
+              <div 
+                className="grid grid-cols-3 gap-2 mt-4 cursor-pointer group"
+                onClick={() => setEditingField("stats")}
+              >
+                {[1, 2, 3].map((num) => (
+                  <div key={num} className="text-center p-2 rounded bg-white/5 group-hover:bg-primary/10 transition-colors">
+                    <div className="w-5 h-5 mx-auto mb-1 rounded-full bg-primary/20 flex items-center justify-center">
+                      {num === 1 && <MapPin className="w-3 h-3 text-primary" />}
+                      {num === 2 && <Star className="w-3 h-3 text-primary" />}
+                      {num === 3 && <Users className="w-3 h-3 text-primary" />}
+                    </div>
+                    <div className="text-sm font-bold text-white">{stats[`stat${num}Value` as keyof typeof stats]}</div>
+                    <div className="text-[10px] text-white/60">{getStatLabelForLang(num)}</div>
                   </div>
-                  <div className="text-lg font-bold text-white">
-                    {stats[`stat${num}Value` as keyof typeof stats]}
-                  </div>
-                  <div className="text-xs text-white/70">
-                    {getLabelForLang(num)}
-                  </div>
+                ))}
+                <div className="col-span-3 text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="text-xs text-primary">Kliknij aby edytowac statystyki</span>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white/5 rounded aspect-square flex items-center justify-center text-white/30 text-xs">
+                  Zdjecie {i}
                 </div>
               ))}
             </div>
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-4 bg-white/5 border-white/20">
-          <h4 className="text-white/80 text-sm mb-2">Tlumaczenia automatyczne</h4>
-          <div className="text-xs text-white/50 space-y-1">
-            <p>EN: {stats.stat1LabelEn} | {stats.stat2LabelEn} | {stats.stat3LabelEn}</p>
-            <p>ES: {stats.stat1LabelEs} | {stats.stat2LabelEs} | {stats.stat3LabelEs}</p>
-            <p>PT: {stats.stat1LabelPt} | {stats.stat2LabelPt} | {stats.stat3LabelPt}</p>
+        {/* Reviews Section Preview */}
+        <div className="p-6 border-t border-white/10">
+          <EditableOverlay fieldKey="reviews_title" className="mb-4">
+            <h2 className="font-serif text-xl font-semibold text-white text-center">
+              {getContentForLang("reviews_title") || "Opinie klientow"}
+            </h2>
+          </EditableOverlay>
+          <div className="grid grid-cols-3 gap-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white/5 rounded-lg p-3 h-20 flex items-center justify-center text-white/30 text-xs">
+                Opinia {i}
+              </div>
+            ))}
           </div>
-        </Card>
+        </div>
       </div>
+
+      <EditModal />
     </div>
   );
 }

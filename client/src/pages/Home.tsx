@@ -10,7 +10,7 @@ import WeatherWidget from "@/components/WeatherWidget";
 import { useLanguage } from "@/lib/LanguageContext";
 import { Star, Clock, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Tour } from "@shared/schema";
+import type { Tour, SiteSetting } from "@shared/schema";
 
 export default function Home() {
   const { t, language } = useLanguage();
@@ -22,6 +22,23 @@ export default function Home() {
   const { data: tours = [], isLoading } = useQuery<Tour[]>({
     queryKey: ["/api/tours"],
   });
+
+  const { data: settings = [] } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/settings"],
+  });
+
+  const getEditableContent = (key: string, fallback: string): string => {
+    const setting = settings.find(s => s.key === key);
+    if (setting?.value) {
+      try {
+        const parsed = JSON.parse(setting.value);
+        return parsed[language] || parsed.pl || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  };
 
   const languageTours = tours.filter(tour => tour.primaryLanguage === language);
   const featuredTours = languageTours.filter(tour => tour.featured).slice(0, 3);
@@ -52,7 +69,7 @@ export default function Home() {
           </div>
           
           <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-8 sm:mb-12 text-center text-white" data-testid="text-featured-heading">
-            {t.tours.title}
+            {getEditableContent("tours_title", t.tours.title)}
           </h2>
           
           {isLoading ? (

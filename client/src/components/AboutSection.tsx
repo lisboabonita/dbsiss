@@ -58,6 +58,22 @@ export default function AboutSection() {
     },
   });
 
+  const getEditableContent = (key: string, fallback: string): string => {
+    const setting = settings.find(s => s.key === key);
+    if (setting?.value) {
+      try {
+        const parsed = JSON.parse(setting.value);
+        return parsed[language] || parsed.pl || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  };
+
+  const aboutTitle = getEditableContent("about_title", t.about.title);
+  const aboutDescription = getEditableContent("about_description", t.about.description);
+
   const aboutImages = allMedia.filter(m => m.section === "about");
 
   let statsData = defaultStats;
@@ -111,10 +127,10 @@ export default function AboutSection() {
               className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-4 sm:mb-6 text-white"
               data-testid="text-about-heading"
             >
-              {t.about.title}
+              {aboutTitle}
             </h2>
             <p className="text-base sm:text-lg leading-relaxed text-white/90 mb-6 sm:mb-8" data-testid="text-about-description">
-              {t.about.description}
+              {aboutDescription}
             </p>
             
             <div className="grid grid-cols-3 gap-3 sm:gap-6">

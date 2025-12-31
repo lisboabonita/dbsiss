@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/LanguageContext";
 import { queryClient } from "@/lib/queryClient";
-import type { Review } from "@shared/schema";
+import type { Review, SiteSetting } from "@shared/schema";
 
 export default function ReviewsSection() {
   const { language } = useLanguage();
@@ -23,6 +23,23 @@ export default function ReviewsSection() {
   const { data: reviews = [] } = useQuery<Review[]>({
     queryKey: ["/api/reviews"],
   });
+
+  const { data: settings = [] } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/settings"],
+  });
+
+  const getEditableContent = (key: string, fallback: string): string => {
+    const setting = settings.find(s => s.key === key);
+    if (setting?.value) {
+      try {
+        const parsed = JSON.parse(setting.value);
+        return parsed[language] || parsed.pl || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  };
 
   const submitReviewMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
@@ -124,7 +141,7 @@ export default function ReviewsSection() {
     <section className="py-12 sm:py-16 lg:py-24 bg-gradient-to-b from-transparent to-black/20" data-testid="section-reviews">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-semibold mb-8 sm:mb-12 text-center text-white" data-testid="text-reviews-heading">
-          {t("title")}
+          {getEditableContent("reviews_title", t("title"))}
         </h2>
 
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">

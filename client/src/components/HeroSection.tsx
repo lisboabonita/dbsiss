@@ -2,11 +2,34 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import heroImage from "@assets/generated_images/Premium_coastal_hero_image_99d92f08.png";
+import type { SiteSetting } from "@shared/schema";
 
 export default function HeroSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [, navigate] = useLocation();
+
+  const { data: settings = [] } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/settings"],
+  });
+
+  const getEditableContent = (key: string, fallback: string): string => {
+    const setting = settings.find(s => s.key === key);
+    if (setting?.value) {
+      try {
+        const parsed = JSON.parse(setting.value);
+        return parsed[language] || parsed.pl || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  };
+
+  const headline = getEditableContent("hero_headline", t.hero.headline);
+  const subheading = getEditableContent("hero_subheading", t.hero.subheading);
+  const buttonText = getEditableContent("hero_button", t.hero.exploreTours);
 
   const handleExplore = () => {
     navigate('/tours');
@@ -31,13 +54,13 @@ export default function HeroSection() {
             className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-4 sm:mb-6 tracking-tight"
             data-testid="text-hero-headline"
           >
-            {t.hero.headline}
+            {headline}
           </h1>
           <p 
             className="text-base sm:text-lg md:text-xl text-white/90 mb-6 sm:mb-8 leading-relaxed max-w-3xl mx-auto"
             data-testid="text-hero-subheading"
           >
-            {t.hero.subheading}
+            {subheading}
           </p>
           <Button 
             size="lg"
@@ -45,7 +68,7 @@ export default function HeroSection() {
             onClick={handleExplore}
             data-testid="button-explore-tours"
           >
-            {t.hero.exploreTours}
+            {buttonText}
           </Button>
         </div>
       </div>
