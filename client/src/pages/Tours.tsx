@@ -6,11 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/lib/LanguageContext";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import type { Tour, TourPoint, TourDate } from "@shared/schema";
+
+const CATEGORY_OPTIONS = [
+  { code: "group", name: "Group Tours", namePl: "Wycieczki grupowe", nameEs: "Tours en grupo", namePt: "Passeios em grupo" },
+  { code: "private", name: "Private Tours", namePl: "Wycieczki prywatne", nameEs: "Tours privados", namePt: "Passeios privados" },
+  { code: "other", name: "Other Tours", namePl: "Inne wycieczki", nameEs: "Otros tours", namePt: "Outros passeios" },
+];
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -395,6 +402,7 @@ function BookingSection({ tourId, tourTitle }: { tourId: number; tourTitle: stri
 export default function Tours() {
   const { t, language } = useLanguage();
   const [selectedTour, setSelectedTour] = useState<TourWithPoints | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("group");
 
   useEffect(() => {
     if (selectedTour) {
@@ -410,7 +418,19 @@ export default function Tours() {
     queryKey: ["/api/tours"],
   });
 
-  const tours = allTours.filter(t => t.primaryLanguage === language);
+  const languageTours = allTours.filter(t => t.primaryLanguage === language);
+  const tours = languageTours.filter(t => t.category === selectedCategory);
+  
+  const getCategoryName = (cat: typeof CATEGORY_OPTIONS[0]) => {
+    if (language === "pl") return cat.namePl;
+    if (language === "es") return cat.nameEs;
+    if (language === "pt") return cat.namePt;
+    return cat.name;
+  };
+  
+  const getCategoryCount = (categoryCode: string) => {
+    return languageTours.filter(t => t.category === categoryCode).length;
+  };
 
   const handleTourClick = async (tour: Tour) => {
     try {
@@ -484,6 +504,26 @@ export default function Tours() {
               </>
             )}
           </div>
+
+          {!selectedTour && (
+            <div className="mb-8">
+              <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
+                <TabsList className="bg-white/5 border border-white/10 p-1 w-full flex justify-center gap-2">
+                  {CATEGORY_OPTIONS.map((cat) => (
+                    <TabsTrigger
+                      key={cat.code}
+                      value={cat.code}
+                      className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-white text-white/70 py-3 px-6"
+                      data-testid={`tab-category-${cat.code}`}
+                    >
+                      {getCategoryName(cat)}
+                      <span className="ml-2 text-xs opacity-60">({getCategoryCount(cat.code)})</span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+          )}
 
           {selectedTour ? (
             <div className="max-w-3xl mx-auto space-y-8">

@@ -310,6 +310,12 @@ const LANGUAGE_OPTIONS = [
   { code: "pt", name: "Português", flag: "🇵🇹" },
 ];
 
+const CATEGORY_OPTIONS = [
+  { code: "group", name: "Group Tours", namePl: "Wycieczki grupowe" },
+  { code: "private", name: "Private Tours", namePl: "Wycieczki prywatne" },
+  { code: "other", name: "Other Tours", namePl: "Inne wycieczki" },
+];
+
 function ToursSection({ token }: { token: string }) {
   const { toast } = useToast();
   const [editingTour, setEditingTour] = useState<Tour | null>(null);
@@ -327,7 +333,7 @@ function ToursSection({ token }: { token: string }) {
     price: 0,
     originalPrice: 0,
     duration: "",
-    category: "Van Tours",
+    category: "group",
     images: [] as string[],
     rating: 5,
     onSale: false,
@@ -455,7 +461,7 @@ function ToursSection({ token }: { token: string }) {
   const resetForm = () => {
     setFormData({
       title: "", description: "",
-      price: 0, originalPrice: 0, duration: "", category: "Van Tours",
+      price: 0, originalPrice: 0, duration: "", category: "group",
       images: [], rating: 5, onSale: false, featured: false,
       latitude: null, longitude: null, locationName: "",
       primaryLanguage: selectedLanguage,
@@ -612,6 +618,25 @@ function ToursSection({ token }: { token: string }) {
                     {LANGUAGE_OPTIONS.map((lang) => (
                       <SelectItem key={lang.code} value={lang.code}>
                         {lang.flag} {lang.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-white/80 flex items-center gap-2"><Users className="w-4 h-4" /> Kategoria wycieczki</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(v) => setFormData({ ...formData, category: v })}
+                >
+                  <SelectTrigger className="bg-white/10 border-white/20 text-white" data-testid="select-tour-category">
+                    <SelectValue placeholder="Wybierz kategorię" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORY_OPTIONS.map((cat) => (
+                      <SelectItem key={cat.code} value={cat.code}>
+                        {cat.namePl}
                       </SelectItem>
                     ))}
                   </SelectContent>
