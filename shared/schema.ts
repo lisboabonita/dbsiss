@@ -59,7 +59,7 @@ export const tours = pgTable("tours", {
   durationPl: text("duration_pl"),
   durationEs: text("duration_es"),
   durationPt: text("duration_pt"),
-  category: text("category").notNull().default("Van Tours"),
+  category: text("category").notNull().default("group"),
   images: text("images").array().notNull().default([]),
   rating: real("rating").default(5),
   onSale: boolean("on_sale").default(false),

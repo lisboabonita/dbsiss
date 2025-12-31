@@ -311,9 +311,9 @@ const LANGUAGE_OPTIONS = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { code: "group", name: "Group Tours", namePl: "Wycieczki grupowe" },
-  { code: "private", name: "Private Tours", namePl: "Wycieczki prywatne" },
-  { code: "other", name: "Other Tours", namePl: "Inne wycieczki" },
+  { code: "group", name: "Group Tours", namePl: "Wycieczki grupowe", nameEs: "Tours en grupo", namePt: "Passeios em grupo" },
+  { code: "private", name: "Private Tours", namePl: "Wycieczki prywatne", nameEs: "Tours privados", namePt: "Passeios privados" },
+  { code: "other", name: "Other Tours", namePl: "Inne wycieczki", nameEs: "Otros tours", namePt: "Outros passeios" },
 ];
 
 function ToursSection({ token }: { token: string }) {
