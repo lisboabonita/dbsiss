@@ -127,13 +127,13 @@ function LocationSearch({ onSelect, placeholder }: {
   );
 }
 
-type AdminSection = "tours" | "calendar" | "reservations" | "reviews" | "analytics" | "media" | "content";
+type AdminSection = "homepage" | "tours" | "calendar" | "reservations" | "reviews" | "analytics" | "media" | "content";
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
-  const [activeSection, setActiveSection] = useState<AdminSection>("tours");
+  const [activeSection, setActiveSection] = useState<AdminSection>("homepage");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { toast } = useToast();
 
@@ -212,6 +212,7 @@ export default function Admin() {
   }
 
   const menuItems = [
+    { id: "homepage" as AdminSection, label: "Strona główna", icon: Eye },
     { id: "tours" as AdminSection, label: "Wycieczki", icon: MapPin },
     { id: "calendar" as AdminSection, label: "Kalendarz", icon: CalendarIcon },
     { id: "reservations" as AdminSection, label: "Rezerwacje", icon: ClipboardList },
@@ -283,6 +284,7 @@ export default function Admin() {
         </header>
 
         <div className="p-6">
+          {activeSection === "homepage" && <HomepageSection token={token} />}
           {activeSection === "tours" && <ToursSection token={token} />}
           {activeSection === "calendar" && <CalendarSection token={token} />}
           {activeSection === "reservations" && <ReservationsSection token={token} />}
@@ -1770,6 +1772,169 @@ function ReviewsAdminSection({ token }: { token: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// Homepage Section Component - Edit About Stats
+function HomepageSection({ token }: { token: string }) {
+  const { toast } = useToast();
+  const [stats, setStats] = useState({
+    stat1Value: "100+",
+    stat1LabelPl: "Wycieczek",
+    stat1LabelEn: "Tours",
+    stat1LabelEs: "Tours",
+    stat1LabelPt: "Passeios",
+    stat2Value: "5.0",
+    stat2LabelPl: "Ocena 5 gwiazdek",
+    stat2LabelEn: "5 Star Rating",
+    stat2LabelEs: "Calificación 5 estrellas",
+    stat2LabelPt: "Avaliação 5 estrelas",
+    stat3Value: "15+",
+    stat3LabelPl: "Ekspertów przewodników",
+    stat3LabelEn: "Expert Guides",
+    stat3LabelEs: "Guías expertos",
+    stat3LabelPt: "Guias especialistas",
+  });
+
+  const { data: settings = [], isLoading } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/admin/settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/settings", { headers: { Authorization: `Bearer ${token}` } });
+      return res.json();
+    },
+  });
+
+  useEffect(() => {
+    const aboutStats = settings.find(s => s.key === "about_stats");
+    if (aboutStats?.value) {
+      try {
+        const parsed = JSON.parse(aboutStats.value);
+        setStats(prev => ({ ...prev, ...parsed }));
+      } catch (e) {
+        console.error("Failed to parse about_stats", e);
+      }
+    }
+  }, [settings]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          key: "about_stats",
+          value: JSON.stringify(stats),
+          valuePl: JSON.stringify(stats),
+          namespace: "about",
+        }),
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      toast({ title: "Zapisano zmiany!" });
+    },
+    onError: () => toast({ title: "Błąd zapisu", variant: "destructive" }),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-primary" />
+          Edycja sekcji "O nas" - Statystyki
+        </h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((num) => (
+            <Card key={num} className="p-4 bg-white/5 border-white/10">
+              <h4 className="text-white font-medium mb-4">Statystyka {num}</h4>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-white/60 text-xs">Wartość (np. 100+, 5.0)</Label>
+                  <Input
+                    value={stats[`stat${num}Value` as keyof typeof stats]}
+                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}Value`]: e.target.value }))}
+                    className="bg-white/10 border-white/20 text-white"
+                    data-testid={`input-stat${num}-value`}
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-white/60 text-xs">🇵🇱 Polski</Label>
+                  <Input
+                    value={stats[`stat${num}LabelPl` as keyof typeof stats]}
+                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPl`]: e.target.value }))}
+                    className="bg-white/10 border-white/20 text-white"
+                    data-testid={`input-stat${num}-label-pl`}
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-white/60 text-xs">🇬🇧 English</Label>
+                  <Input
+                    value={stats[`stat${num}LabelEn` as keyof typeof stats]}
+                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEn`]: e.target.value }))}
+                    className="bg-white/10 border-white/20 text-white"
+                    data-testid={`input-stat${num}-label-en`}
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-white/60 text-xs">🇪🇸 Español</Label>
+                  <Input
+                    value={stats[`stat${num}LabelEs` as keyof typeof stats]}
+                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEs`]: e.target.value }))}
+                    className="bg-white/10 border-white/20 text-white"
+                    data-testid={`input-stat${num}-label-es`}
+                  />
+                </div>
+                
+                <div>
+                  <Label className="text-white/60 text-xs">🇵🇹 Português</Label>
+                  <Input
+                    value={stats[`stat${num}LabelPt` as keyof typeof stats]}
+                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPt`]: e.target.value }))}
+                    className="bg-white/10 border-white/20 text-white"
+                    data-testid={`input-stat${num}-label-pt`}
+                  />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        <div className="mt-6 flex justify-end">
+          <Button 
+            onClick={() => saveMutation.mutate()} 
+            disabled={saveMutation.isPending}
+            data-testid="button-save-homepage-stats"
+          >
+            {saveMutation.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="p-6 bg-white/10 border-white/20">
+        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          <ImageIcon className="w-5 h-5 text-primary" />
+          Zdjęcia sekcji "O nas"
+        </h3>
+        <p className="text-white/60 mb-4">
+          Aby dodać lub zmienić zdjęcia w sekcji "O nas", przejdź do zakładki <strong className="text-primary">Zdjęcia</strong> i wybierz sekcję "about".
+        </p>
+      </Card>
     </div>
   );
 }

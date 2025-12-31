@@ -1,7 +1,43 @@
 import { Award, Users, MapPin, ImagePlus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/lib/LanguageContext";
-import type { HomepageMedia } from "@shared/schema";
+import type { HomepageMedia, SiteSetting } from "@shared/schema";
+
+interface AboutStats {
+  stat1Value: string;
+  stat1LabelPl: string;
+  stat1LabelEn: string;
+  stat1LabelEs: string;
+  stat1LabelPt: string;
+  stat2Value: string;
+  stat2LabelPl: string;
+  stat2LabelEn: string;
+  stat2LabelEs: string;
+  stat2LabelPt: string;
+  stat3Value: string;
+  stat3LabelPl: string;
+  stat3LabelEn: string;
+  stat3LabelEs: string;
+  stat3LabelPt: string;
+}
+
+const defaultStats: AboutStats = {
+  stat1Value: "100+",
+  stat1LabelPl: "Wycieczek",
+  stat1LabelEn: "Tours",
+  stat1LabelEs: "Tours",
+  stat1LabelPt: "Passeios",
+  stat2Value: "5.0",
+  stat2LabelPl: "Ocena 5 gwiazdek",
+  stat2LabelEn: "5 Star Rating",
+  stat2LabelEs: "Calificación 5 estrellas",
+  stat2LabelPt: "Avaliação 5 estrelas",
+  stat3Value: "15+",
+  stat3LabelPl: "Ekspertów przewodników",
+  stat3LabelEn: "Expert Guides",
+  stat3LabelEs: "Guías expertos",
+  stat3LabelPt: "Guias especialistas",
+};
 
 export default function AboutSection() {
   const { t, language } = useLanguage();
@@ -14,15 +50,38 @@ export default function AboutSection() {
     },
   });
 
+  const { data: settings = [] } = useQuery<SiteSetting[]>({
+    queryKey: ["/api/settings"],
+    queryFn: async () => {
+      const res = await fetch("/api/settings");
+      return res.json();
+    },
+  });
+
   const aboutImages = allMedia.filter(m => m.section === "about");
 
+  let statsData = defaultStats;
+  const aboutStatsSetting = settings.find(s => s.key === "about_stats");
+  if (aboutStatsSetting?.value) {
+    try {
+      statsData = { ...defaultStats, ...JSON.parse(aboutStatsSetting.value) };
+    } catch (e) {
+      console.error("Failed to parse about_stats", e);
+    }
+  }
+
+  const getLabelByLanguage = (num: 1 | 2 | 3): string => {
+    const langKey = language === "pl" ? "Pl" : language === "es" ? "Es" : language === "pt" ? "Pt" : "En";
+    return statsData[`stat${num}Label${langKey}` as keyof AboutStats];
+  };
+
   const stats = [
-    { icon: MapPin, label: t.about.toursCount, value: "100+" },
-    { icon: Award, label: t.about.rating, value: "5.0" },
-    { icon: Users, label: t.about.guides, value: "15+" },
+    { icon: MapPin, label: getLabelByLanguage(1), value: statsData.stat1Value },
+    { icon: Award, label: getLabelByLanguage(2), value: statsData.stat2Value },
+    { icon: Users, label: getLabelByLanguage(3), value: statsData.stat3Value },
   ];
 
-  const renderImage = (index: number, aspect: string) => {
+  const renderImage = (index: number) => {
     const image = aboutImages[index];
     if (image) {
       return (
@@ -80,18 +139,18 @@ export default function AboutSection() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-4">
               <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-                {renderImage(0, "square")}
+                {renderImage(0)}
               </div>
               <div className="aspect-[4/3] bg-muted rounded-lg overflow-hidden">
-                {renderImage(1, "landscape")}
+                {renderImage(1)}
               </div>
             </div>
             <div className="space-y-4 pt-8">
               <div className="aspect-[4/3] bg-muted rounded-lg overflow-hidden">
-                {renderImage(2, "landscape")}
+                {renderImage(2)}
               </div>
               <div className="aspect-square bg-muted rounded-lg overflow-hidden">
-                {renderImage(3, "square")}
+                {renderImage(3)}
               </div>
             </div>
           </div>
