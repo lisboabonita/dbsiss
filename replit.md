@@ -9,7 +9,13 @@ A beautiful, premium bilingual (Polish/English) landing page for a luxury tour o
 - **Storage**: PostgreSQL database (Neon-backed) with Drizzle ORM
 - **Design**: Premium travel website with dark gradient theme
 
-## Recent Changes (December 15, 2025)
+## Recent Changes (December 31, 2025)
+- Added newsletter subscription system with footer form
+- Created newsletter_subscribers database table
+- Admin panel Newsletter section for subscriber management
+- API endpoints for subscribe/unsubscribe functionality
+
+## Previous Changes (December 15, 2025)
 - Rebuilt admin panel with left sidebar navigation
 - Added admin sections: Tours, Analytics, Homepage Media, Site Content
 - Created database tables: site_settings, homepage_media, visit_metrics
@@ -58,12 +64,14 @@ A beautiful, premium bilingual (Polish/English) landing page for a luxury tour o
   - `homepage_media` - Image management for homepage sections
   - `visit_metrics` - Daily visit tracking
   - `admin_users` - Admin authentication
+  - `newsletter_subscribers` - Email subscriptions for tour updates
 
 ## Admin Panel
 - **URL**: /admin
 - **Password**: lisboa2024 (configurable via ADMIN_PASSWORD env var)
 - **Sections**:
   - Tours (Wycieczki) - Manage tour listings
+  - Newsletter - View and manage email subscribers
   - Analytics (Statystyki) - View visit statistics
   - Media (Zdjęcia) - Manage homepage images
   - Content (Treści) - Edit site text content
@@ -82,7 +90,8 @@ A beautiful, premium bilingual (Polish/English) landing page for a luxury tour o
 3. **Image Upload**: Drag-and-drop image management
 4. **Visit Analytics**: Track daily page views
 5. **Content Editing**: Editable site text from admin
-6. **Responsive Design**: Mobile-first approach
+6. **Newsletter System**: Email subscription with admin management
+7. **Responsive Design**: Mobile-first approach
 
 ## User Preferences
 - Language: Polish primary, English secondary
