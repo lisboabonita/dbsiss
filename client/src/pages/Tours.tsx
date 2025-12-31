@@ -508,19 +508,21 @@ export default function Tours() {
           {!selectedTour && (
             <div className="mb-8">
               <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-                <TabsList className="bg-white/5 border border-white/10 p-1 w-full flex justify-center gap-2">
-                  {CATEGORY_OPTIONS.map((cat) => (
-                    <TabsTrigger
-                      key={cat.code}
-                      value={cat.code}
-                      className="flex-1 data-[state=active]:bg-primary data-[state=active]:text-white text-white/70 py-3 px-6"
-                      data-testid={`tab-category-${cat.code}`}
-                    >
-                      {getCategoryName(cat)}
-                      <span className="ml-2 text-xs opacity-60">({getCategoryCount(cat.code)})</span>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
+                <div className="overflow-x-auto pb-2 -mb-2 scrollbar-thin scrollbar-thumb-white/20 scrollbar-track-transparent">
+                  <TabsList className="bg-white/5 border border-white/10 p-1 inline-flex min-w-full sm:w-full sm:justify-center gap-2">
+                    {CATEGORY_OPTIONS.map((cat) => (
+                      <TabsTrigger
+                        key={cat.code}
+                        value={cat.code}
+                        className="flex-shrink-0 whitespace-nowrap data-[state=active]:bg-primary data-[state=active]:text-white text-white/70 py-3 px-4 sm:px-6 sm:flex-1"
+                        data-testid={`tab-category-${cat.code}`}
+                      >
+                        {getCategoryName(cat)}
+                        <span className="ml-2 text-xs opacity-60">({getCategoryCount(cat.code)})</span>
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </div>
               </Tabs>
             </div>
           )}
