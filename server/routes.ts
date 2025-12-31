@@ -470,6 +470,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Translation endpoint using DeepL
+  app.post("/api/admin/translate", adminAuth, async (req, res) => {
+    try {
+      const { text, targetLang } = req.body;
+      
+      if (!text || !targetLang) {
+        return res.status(400).json({ error: "Missing text or targetLang" });
+      }
+
+      const apiKey = process.env.DEEPL_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "Translation service not configured" });
+      }
+
+      const deeplUrl = apiKey.endsWith(":fx") 
+        ? "https://api-free.deepl.com/v2/translate"
+        : "https://api.deepl.com/v2/translate";
+
+      const langMap: Record<string, string> = {
+        en: "EN",
+        es: "ES", 
+        pt: "PT-PT",
+        pl: "PL"
+      };
+
+      const params = new URLSearchParams();
+      params.append("text", text);
+      params.append("target_lang", langMap[targetLang] || targetLang.toUpperCase());
+      params.append("source_lang", "PL");
+
+      const response = await fetch(deeplUrl, {
+        method: "POST",
+        headers: {
+          "Authorization": `DeepL-Auth-Key ${apiKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: params.toString(),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("DeepL error:", errorText);
+        return res.status(500).json({ error: "Translation failed" });
+      }
+
+      const data = await response.json();
+      const translatedText = data.translations?.[0]?.text || text;
+      
+      res.json({ translatedText });
+    } catch (error) {
+      console.error("Translation error:", error);
+      res.status(500).json({ error: "Translation service error" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

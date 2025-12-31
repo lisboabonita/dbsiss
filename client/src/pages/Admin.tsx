@@ -1776,9 +1776,13 @@ function ReviewsAdminSection({ token }: { token: string }) {
   );
 }
 
-// Homepage Section Component - Edit About Stats
+// Homepage Section Component - Live Preview Editor with Auto-Translation
 function HomepageSection({ token }: { token: string }) {
   const { toast } = useToast();
+  const [activeSection, setActiveSection] = useState<"about" | "hero">("about");
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [previewLang, setPreviewLang] = useState<"pl" | "en" | "es" | "pt">("pl");
+  
   const [stats, setStats] = useState({
     stat1Value: "100+",
     stat1LabelPl: "Wycieczek",
@@ -1788,12 +1792,12 @@ function HomepageSection({ token }: { token: string }) {
     stat2Value: "5.0",
     stat2LabelPl: "Ocena 5 gwiazdek",
     stat2LabelEn: "5 Star Rating",
-    stat2LabelEs: "Calificación 5 estrellas",
-    stat2LabelPt: "Avaliação 5 estrelas",
+    stat2LabelEs: "Calificacion 5 estrellas",
+    stat2LabelPt: "Avaliacao 5 estrelas",
     stat3Value: "15+",
-    stat3LabelPl: "Ekspertów przewodników",
+    stat3LabelPl: "Ekspertow przewodnikow",
     stat3LabelEn: "Expert Guides",
-    stat3LabelEs: "Guías expertos",
+    stat3LabelEs: "Guias expertos",
     stat3LabelPt: "Guias especialistas",
   });
 
@@ -1817,6 +1821,47 @@ function HomepageSection({ token }: { token: string }) {
     }
   }, [settings]);
 
+  const translateText = async (text: string, targetLang: string): Promise<string> => {
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text, targetLang }),
+      });
+      if (!res.ok) throw new Error("Translation failed");
+      const data = await res.json();
+      return data.translatedText || text;
+    } catch (e) {
+      console.error("Translation error:", e);
+      return text;
+    }
+  };
+
+  const handlePolishLabelChange = async (statNum: number, newValue: string) => {
+    setStats(prev => ({ ...prev, [`stat${statNum}LabelPl`]: newValue }));
+    
+    if (newValue.length > 2) {
+      setIsTranslating(true);
+      try {
+        const [enText, esText, ptText] = await Promise.all([
+          translateText(newValue, "en"),
+          translateText(newValue, "es"),
+          translateText(newValue, "pt"),
+        ]);
+        setStats(prev => ({
+          ...prev,
+          [`stat${statNum}LabelEn`]: enText,
+          [`stat${statNum}LabelEs`]: esText,
+          [`stat${statNum}LabelPt`]: ptText,
+        }));
+      } catch (e) {
+        console.error("Auto-translation failed:", e);
+      } finally {
+        setIsTranslating(false);
+      }
+    }
+  };
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch("/api/admin/settings", {
@@ -1836,8 +1881,13 @@ function HomepageSection({ token }: { token: string }) {
       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
       toast({ title: "Zapisano zmiany!" });
     },
-    onError: () => toast({ title: "Błąd zapisu", variant: "destructive" }),
+    onError: () => toast({ title: "Blad zapisu", variant: "destructive" }),
   });
+
+  const getLabelForLang = (statNum: number): string => {
+    const langKey = previewLang === "pl" ? "Pl" : previewLang === "es" ? "Es" : previewLang === "pt" ? "Pt" : "En";
+    return stats[`stat${statNum}Label${langKey}` as keyof typeof stats] || "";
+  };
 
   if (isLoading) {
     return (
@@ -1848,93 +1898,135 @@ function HomepageSection({ token }: { token: string }) {
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="p-6 bg-white/10 border-white/20">
-        <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-          <BarChart3 className="w-5 h-5 text-primary" />
-          Edycja sekcji "O nas" - Statystyki
-        </h3>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((num) => (
-            <Card key={num} className="p-4 bg-white/5 border-white/10">
-              <h4 className="text-white font-medium mb-4">Statystyka {num}</h4>
+    <div className="flex gap-6 h-[calc(100vh-180px)]">
+      {/* Left Panel - Editor */}
+      <div className="w-1/2 overflow-y-auto pr-4">
+        <Card className="p-6 bg-white/10 border-white/20 mb-4">
+          <div className="flex items-center gap-4 mb-6">
+            <h3 className="text-lg font-semibold text-white">Edytuj sekcje</h3>
+            {isTranslating && (
+              <span className="text-xs text-primary flex items-center gap-1">
+                <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                Tlumaczenie...
+              </span>
+            )}
+          </div>
+          
+          <div className="flex gap-2 mb-6">
+            <Button 
+              variant={activeSection === "about" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setActiveSection("about")}
+              className={activeSection !== "about" ? "text-white border-white/30" : ""}
+            >
+              Sekcja O nas
+            </Button>
+          </div>
+
+          {activeSection === "about" && (
+            <div className="space-y-6">
+              <p className="text-white/60 text-sm">
+                Wpisz tekst po polsku - automatycznie przetlumacze na inne jezyki.
+              </p>
               
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-white/60 text-xs">Wartość (np. 100+, 5.0)</Label>
-                  <Input
-                    value={stats[`stat${num}Value` as keyof typeof stats]}
-                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}Value`]: e.target.value }))}
-                    className="bg-white/10 border-white/20 text-white"
-                    data-testid={`input-stat${num}-value`}
-                  />
+              {[1, 2, 3].map((num) => (
+                <div key={num} className="p-4 rounded-lg bg-white/5 border border-white/10">
+                  <h4 className="text-white font-medium mb-3">Statystyka {num}</h4>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-white/60 text-xs">Wartosc (np. 100+, 5.0)</Label>
+                      <Input
+                        value={stats[`stat${num}Value` as keyof typeof stats]}
+                        onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}Value`]: e.target.value }))}
+                        className="bg-white/10 border-white/20 text-white"
+                        data-testid={`input-stat${num}-value`}
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label className="text-white/60 text-xs">Etykieta (po polsku)</Label>
+                      <Input
+                        value={stats[`stat${num}LabelPl` as keyof typeof stats]}
+                        onChange={(e) => handlePolishLabelChange(num, e.target.value)}
+                        onBlur={(e) => handlePolishLabelChange(num, e.target.value)}
+                        className="bg-white/10 border-white/20 text-white"
+                        placeholder="Wpisz po polsku..."
+                        data-testid={`input-stat${num}-label-pl`}
+                      />
+                    </div>
+                  </div>
                 </div>
-                
-                <div>
-                  <Label className="text-white/60 text-xs">PL - Polski</Label>
-                  <Input
-                    value={stats[`stat${num}LabelPl` as keyof typeof stats]}
-                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPl`]: e.target.value }))}
-                    className="bg-white/10 border-white/20 text-white"
-                    data-testid={`input-stat${num}-label-pl`}
-                  />
-                </div>
-                
-                <div>
-                  <Label className="text-white/60 text-xs">EN - English</Label>
-                  <Input
-                    value={stats[`stat${num}LabelEn` as keyof typeof stats]}
-                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEn`]: e.target.value }))}
-                    className="bg-white/10 border-white/20 text-white"
-                    data-testid={`input-stat${num}-label-en`}
-                  />
-                </div>
-                
-                <div>
-                  <Label className="text-white/60 text-xs">ES - Espanol</Label>
-                  <Input
-                    value={stats[`stat${num}LabelEs` as keyof typeof stats]}
-                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEs`]: e.target.value }))}
-                    className="bg-white/10 border-white/20 text-white"
-                    data-testid={`input-stat${num}-label-es`}
-                  />
-                </div>
-                
-                <div>
-                  <Label className="text-white/60 text-xs">PT - Portugues</Label>
-                  <Input
-                    value={stats[`stat${num}LabelPt` as keyof typeof stats]}
-                    onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPt`]: e.target.value }))}
-                    className="bg-white/10 border-white/20 text-white"
-                    data-testid={`input-stat${num}-label-pt`}
-                  />
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+              ))}
 
-        <div className="mt-6 flex justify-end">
-          <Button 
-            onClick={() => saveMutation.mutate()} 
-            disabled={saveMutation.isPending}
-            data-testid="button-save-homepage-stats"
-          >
-            {saveMutation.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
-          </Button>
-        </div>
-      </Card>
+              <Button 
+                onClick={() => saveMutation.mutate()} 
+                disabled={saveMutation.isPending || isTranslating}
+                className="w-full"
+                data-testid="button-save-homepage-stats"
+              >
+                {saveMutation.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
+              </Button>
+            </div>
+          )}
+        </Card>
+      </div>
 
-      <Card className="p-6 bg-white/10 border-white/20">
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <ImageIcon className="w-5 h-5 text-primary" />
-          Zdjęcia sekcji "O nas"
-        </h3>
-        <p className="text-white/60 mb-4">
-          Aby dodać lub zmienić zdjęcia w sekcji "O nas", przejdź do zakładki <strong className="text-primary">Zdjęcia</strong> i wybierz sekcję "about".
-        </p>
-      </Card>
+      {/* Right Panel - Live Preview */}
+      <div className="w-1/2 overflow-y-auto">
+        <Card className="p-4 bg-white/5 border-white/20 mb-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-white font-medium">Podglad na zywo</h3>
+            <div className="flex gap-1">
+              {(["pl", "en", "es", "pt"] as const).map((lang) => (
+                <Button
+                  key={lang}
+                  variant={previewLang === lang ? "default" : "ghost"}
+                  size="sm"
+                  onClick={() => setPreviewLang(lang)}
+                  className={previewLang !== lang ? "text-white/60" : ""}
+                >
+                  {lang.toUpperCase()}
+                </Button>
+              ))}
+            </div>
+          </div>
+          
+          {/* About Section Preview */}
+          <div className="rounded-lg overflow-hidden bg-gradient-to-b from-slate-900 to-black p-6">
+            <h2 className="font-serif text-xl font-semibold mb-4 text-white">
+              {previewLang === "pl" ? "O nas" : previewLang === "es" ? "Sobre nosotros" : previewLang === "pt" ? "Sobre nos" : "About Us"}
+            </h2>
+            
+            <div className="grid grid-cols-3 gap-3">
+              {[1, 2, 3].map((num) => (
+                <div key={num} className="text-center p-3 rounded-lg bg-white/5">
+                  <div className="w-6 h-6 mx-auto mb-2 rounded-full bg-primary/20 flex items-center justify-center">
+                    {num === 1 && <MapPin className="w-3 h-3 text-primary" />}
+                    {num === 2 && <Star className="w-3 h-3 text-primary" />}
+                    {num === 3 && <Users className="w-3 h-3 text-primary" />}
+                  </div>
+                  <div className="text-lg font-bold text-white">
+                    {stats[`stat${num}Value` as keyof typeof stats]}
+                  </div>
+                  <div className="text-xs text-white/70">
+                    {getLabelForLang(num)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4 bg-white/5 border-white/20">
+          <h4 className="text-white/80 text-sm mb-2">Tlumaczenia automatyczne</h4>
+          <div className="text-xs text-white/50 space-y-1">
+            <p>EN: {stats.stat1LabelEn} | {stats.stat2LabelEn} | {stats.stat3LabelEn}</p>
+            <p>ES: {stats.stat1LabelEs} | {stats.stat2LabelEs} | {stats.stat3LabelEs}</p>
+            <p>PT: {stats.stat1LabelPt} | {stats.stat2LabelPt} | {stats.stat3LabelPt}</p>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
