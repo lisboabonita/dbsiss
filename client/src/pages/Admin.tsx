@@ -16,7 +16,7 @@ import {
   Calendar as CalendarIcon, ClipboardList, Users, Check, XCircle, Star
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking, Review } from "@shared/schema";
+import type { Tour, SiteSetting, HomepageMedia, VisitMetric, TourPoint, TourDate, Booking, Review, NewsletterSubscriber } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -127,7 +127,7 @@ function LocationSearch({ onSelect, placeholder }: {
   );
 }
 
-type AdminSection = "homepage" | "tours" | "calendar" | "reservations" | "reviews" | "analytics" | "media" | "content";
+type AdminSection = "homepage" | "tours" | "calendar" | "reservations" | "reviews" | "newsletter" | "analytics" | "media" | "content";
 
 export default function Admin() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -217,6 +217,7 @@ export default function Admin() {
     { id: "calendar" as AdminSection, label: "Kalendarz", icon: CalendarIcon },
     { id: "reservations" as AdminSection, label: "Rezerwacje", icon: ClipboardList },
     { id: "reviews" as AdminSection, label: "Opinie", icon: Star },
+    { id: "newsletter" as AdminSection, label: "Newsletter", icon: Mail },
     { id: "analytics" as AdminSection, label: "Statystyki", icon: BarChart3 },
     { id: "media" as AdminSection, label: "Zdjęcia", icon: ImageIcon },
     { id: "content" as AdminSection, label: "Treści", icon: Settings },
@@ -289,6 +290,7 @@ export default function Admin() {
           {activeSection === "calendar" && <CalendarSection token={token} />}
           {activeSection === "reservations" && <ReservationsSection token={token} />}
           {activeSection === "reviews" && <ReviewsAdminSection token={token} />}
+          {activeSection === "newsletter" && <NewsletterSection token={token} />}
           {activeSection === "analytics" && <AnalyticsSection token={token} />}
           {activeSection === "media" && <MediaSection token={token} />}
           {activeSection === "content" && <ContentSection token={token} />}
@@ -1772,6 +1774,109 @@ function ReviewsAdminSection({ token }: { token: string }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// Newsletter Section Component
+function NewsletterSection({ token }: { token: string }) {
+  const { toast } = useToast();
+
+  const { data: subscribers = [], isLoading } = useQuery<NewsletterSubscriber[]>({
+    queryKey: ["/api/admin/newsletter"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/newsletter", { headers: { Authorization: `Bearer ${token}` } });
+      return res.json();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await fetch(`/api/admin/newsletter/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/newsletter"] });
+      toast({ title: "Subskrybent usunięty" });
+    },
+  });
+
+  const activeCount = subscribers.filter(s => s.isActive).length;
+
+  if (isLoading) {
+    return <div className="text-white/60">Ładowanie...</div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="bg-white/5 border-white/10 p-4">
+          <div className="text-white/60 text-sm">Wszystkich subskrybentów</div>
+          <div className="text-3xl font-bold text-white">{subscribers.length}</div>
+        </Card>
+        <Card className="bg-white/5 border-white/10 p-4">
+          <div className="text-white/60 text-sm">Aktywnych</div>
+          <div className="text-3xl font-bold text-green-400">{activeCount}</div>
+        </Card>
+        <Card className="bg-white/5 border-white/10 p-4">
+          <div className="text-white/60 text-sm">Wypisanych</div>
+          <div className="text-3xl font-bold text-red-400">{subscribers.length - activeCount}</div>
+        </Card>
+      </div>
+
+      <Card className="bg-white/5 border-white/10 p-6">
+        <h3 className="text-lg font-semibold text-white mb-4">Lista subskrybentów</h3>
+        {subscribers.length === 0 ? (
+          <p className="text-white/60">Brak subskrybentów.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/10">
+                  <th className="text-left py-3 px-4 text-white/60 font-medium">Email</th>
+                  <th className="text-left py-3 px-4 text-white/60 font-medium">Język</th>
+                  <th className="text-left py-3 px-4 text-white/60 font-medium">Status</th>
+                  <th className="text-left py-3 px-4 text-white/60 font-medium">Data zapisu</th>
+                  <th className="text-right py-3 px-4 text-white/60 font-medium">Akcje</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscribers.map((sub) => (
+                  <tr key={sub.id} className="border-b border-white/5 hover:bg-white/5">
+                    <td className="py-3 px-4 text-white">{sub.email}</td>
+                    <td className="py-3 px-4 text-white/80 uppercase">{sub.language}</td>
+                    <td className="py-3 px-4">
+                      <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
+                        sub.isActive 
+                          ? 'bg-green-500/20 text-green-400' 
+                          : 'bg-red-500/20 text-red-400'
+                      }`}>
+                        {sub.isActive ? 'Aktywny' : 'Wypisany'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-white/60">
+                      {sub.createdAt ? new Date(sub.createdAt).toLocaleDateString('pl-PL') : '-'}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => {
+                          if (confirm("Czy na pewno chcesz usunąć tego subskrybenta?")) {
+                            deleteMutation.mutate(sub.id);
+                          }
+                        }}
+                        data-testid={`button-delete-subscriber-${sub.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
