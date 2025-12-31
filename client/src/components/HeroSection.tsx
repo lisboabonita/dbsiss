@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import heroImage from "@assets/generated_images/Premium_coastal_hero_image_99d92f08.png";
+import heroImage from "@assets/WhatsApp_Image_2025-12-31_at_00.31.30_1767142932722.jpeg";
 import type { SiteSetting } from "@shared/schema";
 
 export default function HeroSection() {
