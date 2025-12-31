@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { 
-  countries, tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings, reviews,
+  countries, tours, adminUsers, siteSettings, homepageMedia, visitMetrics, tourPoints, tourDates, bookings, reviews, newsletterSubscribers,
   type Country, type InsertCountry,
   type Tour, type InsertTour, type AdminUser, type InsertAdminUser,
   type SiteSetting, type InsertSiteSetting,
@@ -9,7 +9,8 @@ import {
   type TourPoint, type InsertTourPoint,
   type TourDate, type InsertTourDate,
   type Booking, type InsertBooking,
-  type Review, type InsertReview
+  type Review, type InsertReview,
+  type NewsletterSubscriber, type InsertNewsletterSubscriber
 } from "@shared/schema";
 import { eq, sql, asc, desc, and, gte } from "drizzle-orm";
 
@@ -70,6 +71,12 @@ export interface IStorage {
   createReview(review: InsertReview): Promise<Review>;
   updateReview(id: number, review: { isApproved?: boolean; name?: string; comment?: string; rating?: number }): Promise<Review | undefined>;
   deleteReview(id: number): Promise<boolean>;
+  
+  getAllNewsletterSubscribers(): Promise<NewsletterSubscriber[]>;
+  getActiveNewsletterSubscribers(): Promise<NewsletterSubscriber[]>;
+  subscribeNewsletter(subscriber: InsertNewsletterSubscriber): Promise<NewsletterSubscriber>;
+  unsubscribeNewsletter(email: string): Promise<boolean>;
+  deleteNewsletterSubscriber(id: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -357,6 +364,45 @@ export class DatabaseStorage implements IStorage {
 
   async deleteReview(id: number): Promise<boolean> {
     const result = await db.delete(reviews).where(eq(reviews.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+    return await db.select().from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt));
+  }
+
+  async getActiveNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+    return await db.select().from(newsletterSubscribers)
+      .where(eq(newsletterSubscribers.isActive, true))
+      .orderBy(desc(newsletterSubscribers.createdAt));
+  }
+
+  async subscribeNewsletter(subscriber: InsertNewsletterSubscriber): Promise<NewsletterSubscriber> {
+    const existing = await db.select().from(newsletterSubscribers)
+      .where(eq(newsletterSubscribers.email, subscriber.email));
+    
+    if (existing.length > 0) {
+      const result = await db.update(newsletterSubscribers)
+        .set({ isActive: true, language: subscriber.language })
+        .where(eq(newsletterSubscribers.email, subscriber.email))
+        .returning();
+      return result[0];
+    }
+    
+    const result = await db.insert(newsletterSubscribers).values(subscriber).returning();
+    return result[0];
+  }
+
+  async unsubscribeNewsletter(email: string): Promise<boolean> {
+    const result = await db.update(newsletterSubscribers)
+      .set({ isActive: false })
+      .where(eq(newsletterSubscribers.email, email))
+      .returning();
+    return result.length > 0;
+  }
+
+  async deleteNewsletterSubscriber(id: number): Promise<boolean> {
+    const result = await db.delete(newsletterSubscribers).where(eq(newsletterSubscribers.id, id)).returning();
     return result.length > 0;
   }
 }

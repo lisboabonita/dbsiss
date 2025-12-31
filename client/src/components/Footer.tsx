@@ -1,16 +1,55 @@
-import { Facebook, Instagram, Phone, Mail } from "lucide-react";
+import { useState } from "react";
+import { Facebook, Instagram, Phone, Mail, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [isSubscribed, setIsSubscribed] = useState(false);
+
+  const subscribeMutation = useMutation({
+    mutationFn: async (data: { email: string; language: string }) => {
+      const res = await fetch("/api/newsletter/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Failed to subscribe");
+      return res.json();
+    },
+    onSuccess: () => {
+      setIsSubscribed(true);
+      setEmail("");
+      toast({
+        title: language === "pl" ? "Zapisano do newslettera!" :
+               language === "es" ? "¡Suscrito al boletín!" :
+               language === "pt" ? "Inscrito na newsletter!" :
+               "Subscribed to newsletter!",
+        description: language === "pl" ? "Będziesz otrzymywać informacje o nowych wycieczkach." :
+                     language === "es" ? "Recibirás información sobre nuevos tours." :
+                     language === "pt" ? "Receberá informações sobre novos passeios." :
+                     "You'll receive updates about new tours.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: language === "pl" ? "Błąd" : "Error",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Newsletter subscription submitted');
+    if (!email || !email.includes("@")) return;
+    subscribeMutation.mutate({ email, language });
   };
 
   const handleSocialClick = (platform: string) => {
@@ -116,17 +155,32 @@ export default function Footer() {
             <p className="text-white/70 mb-4" data-testid="text-footer-newsletter-description">
               {t.footer.newsletterDesc}
             </p>
-            <form onSubmit={handleSubscribe} className="space-y-3">
-              <Input
-                type="email"
-                placeholder={t.footer.emailPlaceholder}
-                required
-                data-testid="input-newsletter-email"
-              />
-              <Button type="submit" className="w-full" data-testid="button-subscribe">
-                {t.footer.subscribe}
-              </Button>
-            </form>
+            {isSubscribed ? (
+              <div className="flex items-center gap-2 text-green-400 py-3">
+                <Check className="w-5 h-5" />
+                <span>{language === "pl" ? "Zapisano!" : language === "es" ? "¡Suscrito!" : language === "pt" ? "Inscrito!" : "Subscribed!"}</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubscribe} className="space-y-3">
+                <Input
+                  type="email"
+                  placeholder={t.footer.emailPlaceholder}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                  data-testid="input-newsletter-email"
+                />
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  disabled={subscribeMutation.isPending}
+                  data-testid="button-subscribe"
+                >
+                  {subscribeMutation.isPending ? "..." : t.footer.subscribe}
+                </Button>
+              </form>
+            )}
           </div>
         </div>
 

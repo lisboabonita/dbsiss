@@ -525,6 +525,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Newsletter subscription (public)
+  app.post("/api/newsletter/subscribe", async (req, res) => {
+    try {
+      const { email, language } = req.body;
+      if (!email || !email.includes("@")) {
+        return res.status(400).json({ error: "Invalid email" });
+      }
+      const subscriber = await storage.subscribeNewsletter({
+        email,
+        language: language || "en",
+        isActive: true,
+      });
+      res.json({ success: true, subscriber });
+    } catch (error) {
+      console.error("Newsletter subscribe error:", error);
+      res.status(500).json({ error: "Failed to subscribe" });
+    }
+  });
+
+  app.post("/api/newsletter/unsubscribe", async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ error: "Email required" });
+      }
+      await storage.unsubscribeNewsletter(email);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to unsubscribe" });
+    }
+  });
+
+  // Newsletter admin routes
+  app.get("/api/admin/newsletter", adminAuth, async (_req, res) => {
+    try {
+      const subscribers = await storage.getAllNewsletterSubscribers();
+      res.json(subscribers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch subscribers" });
+    }
+  });
+
+  app.delete("/api/admin/newsletter/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteNewsletterSubscriber(id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete subscriber" });
+    }
+  });
+
+  // Send newsletter notification to subscribers (when new tour is added)
+  app.post("/api/admin/newsletter/send", adminAuth, async (req, res) => {
+    try {
+      const { tourId, subject, message } = req.body;
+      const subscribers = await storage.getActiveNewsletterSubscribers();
+      
+      // For now, just return the list - actual sending will be done when Resend is configured
+      res.json({ 
+        success: true, 
+        message: "Newsletter ready to send",
+        subscriberCount: subscribers.length,
+        subscribers: subscribers.map(s => ({ email: s.email, language: s.language }))
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to prepare newsletter" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
