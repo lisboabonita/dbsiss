@@ -1788,25 +1788,34 @@ interface EditableField {
   defaultPt: string;
 }
 
-// All editable fields on the homepage
+// All editable fields on the homepage - MUST MATCH translations.ts exactly
 const EDITABLE_FIELDS: EditableField[] = [
-  { key: "hero_headline", label: "Tytul Hero", section: "hero", type: "text", 
-    defaultPl: "Odkryj Portugalie z Nami", defaultEn: "Discover Portugal With Us", 
-    defaultEs: "Descubre Portugal Con Nosotros", defaultPt: "Descubra Portugal Connosco" },
-  { key: "hero_subheading", label: "Podtytul Hero", section: "hero", type: "textarea",
-    defaultPl: "Ekskluzywne wycieczki po Lizbonie i okolicach", defaultEn: "Exclusive tours of Lisbon and surroundings",
-    defaultEs: "Tours exclusivos por Lisboa y alrededores", defaultPt: "Tours exclusivos por Lisboa e arredores" },
+  { key: "hero_headline", label: "Tytuł Hero", section: "hero", type: "text", 
+    defaultPl: "Niezapomniane doświadczenia, ekskluzywne podróże", 
+    defaultEn: "Unforgettable experiences, exclusive journeys", 
+    defaultEs: "Experiencias inolvidables, viajes exclusivos", 
+    defaultPt: "Experiências inesquecíveis, viagens exclusivas" },
+  { key: "hero_subheading", label: "Podtytuł Hero", section: "hero", type: "textarea",
+    defaultPl: "Odkryj ukryte skarby Portugalii z naszymi ekskluzywnymi wycieczkami. Luksus, przygoda i autentyczne chwile stworzone specjalnie dla Ciebie.",
+    defaultEn: "Discover Portugal's hidden treasures with our premium guided tours. Luxury, adventure, and authentic moments tailored just for you.",
+    defaultEs: "Descubre los tesoros ocultos de Portugal con nuestros tours premium. Lujo, aventura y momentos auténticos hechos especialmente para ti.",
+    defaultPt: "Descubra os tesouros escondidos de Portugal com os nossos passeios premium. Luxo, aventura e momentos autênticos feitos especialmente para si." },
   { key: "hero_button", label: "Przycisk Hero", section: "hero", type: "text",
-    defaultPl: "Zobacz wycieczki", defaultEn: "Explore Tours", defaultEs: "Ver tours", defaultPt: "Ver passeios" },
-  { key: "about_title", label: "Tytul O nas", section: "about", type: "text",
-    defaultPl: "O nas", defaultEn: "About Us", defaultEs: "Sobre nosotros", defaultPt: "Sobre nos" },
+    defaultPl: "Zobacz wycieczki", defaultEn: "Explore Tours", defaultEs: "Ver Tours", defaultPt: "Ver Passeios" },
+  { key: "about_title", label: "Tytuł O nas", section: "about", type: "text",
+    defaultPl: "Luksus, przygoda i wyjątkowe chwile dopasowane do Ciebie",
+    defaultEn: "Luxury, adventure, and unique moments tailored to you",
+    defaultEs: "Lujo, aventura y momentos únicos hechos para ti",
+    defaultPt: "Luxo, aventura e momentos únicos feitos para si" },
   { key: "about_description", label: "Opis O nas", section: "about", type: "textarea",
-    defaultPl: "Jestesmy zespolem pasjonatow Portugalii...", defaultEn: "We are a team passionate about Portugal...",
-    defaultEs: "Somos un equipo apasionado por Portugal...", defaultPt: "Somos uma equipa apaixonada por Portugal..." },
-  { key: "tours_title", label: "Tytul sekcji Wycieczki", section: "tours", type: "text",
-    defaultPl: "Nasze Wycieczki", defaultEn: "Our Tours", defaultEs: "Nuestros Tours", defaultPt: "Nossos Passeios" },
-  { key: "reviews_title", label: "Tytul sekcji Opinie", section: "reviews", type: "text",
-    defaultPl: "Opinie klientow", defaultEn: "Customer Reviews", defaultEs: "Opiniones de clientes", defaultPt: "Opinioes de clientes" },
+    defaultPl: "W Lisboa Bonita Tours wierzymy, że podróżowanie to coś więcej niż zwiedzanie. Nasze starannie przygotowane doświadczenia łączą autentyczną lokalną kulturę, zapierające dech w piersiach krajobrazy i usługi premium, tworząc niezapomniane wspomnienia. Niezależnie od tego, czy odkrywasz zabytkowe pałace, delektujesz się światowej klasy winami, czy odkrywasz ukryte perły wybrzeża, nasi eksperci dopilnują, aby każda chwila przekroczyła Twoje oczekiwania.",
+    defaultEn: "At Lisboa Bonita Tours, we believe that travel should be more than just sightseeing. Our carefully curated experiences combine authentic local culture, breathtaking scenery, and premium service to create unforgettable memories. Whether you're exploring historic palaces, savoring world-class wines, or discovering hidden coastal gems, our expert guides ensure every moment exceeds your expectations.",
+    defaultEs: "En Lisboa Bonita Tours creemos que viajar es mucho más que hacer turismo. Nuestras experiencias cuidadosamente seleccionadas combinan cultura local auténtica, paisajes impresionantes y servicio premium para crear recuerdos inolvidables. Ya sea explorando palacios históricos, degustando vinos de clase mundial o descubriendo joyas costeras ocultas, nuestros guías expertos aseguran que cada momento supere tus expectativas.",
+    defaultPt: "Na Lisboa Bonita Tours acreditamos que viajar é muito mais do que fazer turismo. As nossas experiências cuidadosamente selecionadas combinam cultura local autêntica, paisagens deslumbrantes e serviço premium para criar memórias inesquecíveis. Quer esteja a explorar palácios históricos, a saborear vinhos de classe mundial ou a descobrir joias costeiras escondidas, os nossos guias especialistas garantem que cada momento supere as suas expectativas." },
+  { key: "tours_title", label: "Tytuł sekcji Wycieczki", section: "tours", type: "text",
+    defaultPl: "Nasze wyjątkowe doświadczenia", defaultEn: "Our Signature Experiences", defaultEs: "Nuestras experiencias exclusivas", defaultPt: "As nossas experiências exclusivas" },
+  { key: "reviews_title", label: "Tytuł sekcji Opinie", section: "reviews", type: "text",
+    defaultPl: "Nie lubimy się chwalić, ale zmieniamy zasady gry", defaultEn: "We don't like to brag, but we're changing the game", defaultEs: "No nos gusta presumir, pero estamos cambiando las reglas", defaultPt: "Não gostamos de nos gabar, mas estamos a mudar as regras" },
 ];
 
 // Homepage Section Component - Visual WYSIWYG Editor
@@ -1819,23 +1828,23 @@ function HomepageSection({ token }: { token: string }) {
   // Content state for all fields
   const [content, setContent] = useState<Record<string, { pl: string; en: string; es: string; pt: string }>>({});
   
-  // Stats state (separate due to complex structure)
+  // Stats state (separate due to complex structure) - MUST MATCH translations.ts
   const [stats, setStats] = useState({
     stat1Value: "100+",
-    stat1LabelPl: "Wycieczek",
-    stat1LabelEn: "Tours",
-    stat1LabelEs: "Tours",
-    stat1LabelPt: "Passeios",
+    stat1LabelPl: "100+ wycieczek",
+    stat1LabelEn: "100+ Tours",
+    stat1LabelEs: "100+ Tours",
+    stat1LabelPt: "100+ Passeios",
     stat2Value: "5.0",
     stat2LabelPl: "Ocena 5 gwiazdek",
-    stat2LabelEn: "5 Star Rating",
-    stat2LabelEs: "Calificacion 5 estrellas",
-    stat2LabelPt: "Avaliacao 5 estrelas",
+    stat2LabelEn: "5-Star Rated",
+    stat2LabelEs: "5 Estrellas",
+    stat2LabelPt: "5 Estrelas",
     stat3Value: "15+",
-    stat3LabelPl: "Ekspertow przewodnikow",
+    stat3LabelPl: "Ekspertów przewodników",
     stat3LabelEn: "Expert Guides",
-    stat3LabelEs: "Guias expertos",
-    stat3LabelPt: "Guias especialistas",
+    stat3LabelEs: "Guías Expertos",
+    stat3LabelPt: "Guias Especialistas",
   });
 
   const { data: settings = [], isLoading } = useQuery<SiteSetting[]>({
