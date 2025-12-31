@@ -1872,7 +1872,7 @@ function HomepageSection({ token }: { token: string }) {
                 </div>
                 
                 <div>
-                  <Label className="text-white/60 text-xs">🇵🇱 Polski</Label>
+                  <Label className="text-white/60 text-xs">PL - Polski</Label>
                   <Input
                     value={stats[`stat${num}LabelPl` as keyof typeof stats]}
                     onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPl`]: e.target.value }))}
@@ -1882,7 +1882,7 @@ function HomepageSection({ token }: { token: string }) {
                 </div>
                 
                 <div>
-                  <Label className="text-white/60 text-xs">🇬🇧 English</Label>
+                  <Label className="text-white/60 text-xs">EN - English</Label>
                   <Input
                     value={stats[`stat${num}LabelEn` as keyof typeof stats]}
                     onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEn`]: e.target.value }))}
@@ -1892,7 +1892,7 @@ function HomepageSection({ token }: { token: string }) {
                 </div>
                 
                 <div>
-                  <Label className="text-white/60 text-xs">🇪🇸 Español</Label>
+                  <Label className="text-white/60 text-xs">ES - Espanol</Label>
                   <Input
                     value={stats[`stat${num}LabelEs` as keyof typeof stats]}
                     onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelEs`]: e.target.value }))}
@@ -1902,7 +1902,7 @@ function HomepageSection({ token }: { token: string }) {
                 </div>
                 
                 <div>
-                  <Label className="text-white/60 text-xs">🇵🇹 Português</Label>
+                  <Label className="text-white/60 text-xs">PT - Portugues</Label>
                   <Input
                     value={stats[`stat${num}LabelPt` as keyof typeof stats]}
                     onChange={(e) => setStats(prev => ({ ...prev, [`stat${num}LabelPt`]: e.target.value }))}
